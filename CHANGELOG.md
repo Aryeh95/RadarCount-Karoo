@@ -3,6 +3,30 @@
 Release notes for RadarCount for Karoo. Each GitHub release carries the
 matching section below as its description.
 
+## 0.4.2 — 2026-12-02
+
+Each car is counted once on mybiketraffic.com, a corner counts as one turn,
+and the fields no longer freeze when the Karoo resets its clock.
+
+### Fixed
+- **One car counted twice on mybiketraffic.com.** The FIT range field came
+  from the raw radar packet, so a counted car's echo coming back alongside,
+  or an empty radar packet landing on the once-a-second record while a car
+  was close, split one car into two on the site. The field now comes from
+  the cars RadarCount is following, with echoes left out and short gaps
+  bridged. The diagnostic range fields still record the raw packet.
+- **One corner read as four or five turns.** After a turn, the straight road
+  beyond it kept reading as a new turn every second, which stretched the
+  turn check past the corner, so a car that followed you round a corner and
+  passed a few seconds later could go uncounted. A corner now counts as one
+  turn. On a test ride, cars dropped for a turn went from 21 to 5.
+- **Fields froze after a clock change.** Timing used the wall clock, which
+  jumps when the Karoo sets it from GPS or the network: a jump back froze
+  the fields until the clock caught up, and a jump forward added itself to
+  the ride. Timing now uses the time since the Karoo started.
+- The pass hold hint in Settings says cars seen for under a second have no
+  speed, as of 0.4.1.
+
 ## 0.4.1 — 2026-10-25
 
 Passing cars get a speed a second sooner, a car seen again after a radar
