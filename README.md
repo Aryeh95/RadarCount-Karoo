@@ -6,7 +6,7 @@
 
 <p align="center">
   Counts the cars that pass you, using your rear radar, on a Hammerhead Karoo.<br>
-  Rides upload to <a href="https://www.mybiketraffic.com/rides/import">mybiketraffic.com</a> just like the Garmin app's.
+  Its ride files carry the same radar data as the Garmin app's, ready to upload to <a href="https://www.mybiketraffic.com/rides/import">mybiketraffic.com</a>.
 </p>
 
 <p align="center">
@@ -30,8 +30,8 @@
   keep a passed car's speed on screen for a few seconds.
 - **Writes the same FIT fields as the Garmin
   [My Bike Radar Traffic](https://github.com/kartoone/mybiketraffic) app,**
-  so mybiketraffic.com maps every pass. If your Karoo rides already reach
-  Garmin Connect, they can import on their own.
+  so when you upload a ride's FIT file to mybiketraffic.com it maps every
+  pass. RadarCount doesn't upload anything itself.
 - **Ignores what isn't a pass:** cars that sit behind you, cars that turn off,
   and cross traffic after you turn.
 
