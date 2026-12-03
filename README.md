@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/Aryeh95/RadarCount-Karoo?label=download&color=0f7c80" alt="Latest release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/Aryeh95/RadarCount-Karoo/total?color=0f7c80" alt="Total downloads"></a>
   <img src="https://img.shields.io/badge/Karoo-2%20%7C%203-0f7c80" alt="Karoo 2 and Karoo 3">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f7c80" alt="MIT license"></a>
 </p>
