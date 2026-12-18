@@ -103,7 +103,6 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         if (s.stage == Stage.PASSED) {
             if (Part.LABELS in parts) {
                 put("PASSED  ·  ${s.speedLabel}", .5f, .12f, .97f)
-                put("VEHICLES", .835f, .86f, .305f, label * .84f)
             }
             if (Part.SPEED in parts) number(s.speed, .5f, .47f, .95f, .57f, colors.held)
             return
