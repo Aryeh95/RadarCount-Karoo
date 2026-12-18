@@ -14,6 +14,13 @@
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent" />
         <ImageView android:id="@+id/incoming" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
     </ViewFlipper>
+    <ViewFlipper android:id="@+id/digits_flip"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:inAnimation="@anim/radar_center_digits"
+        android:autoStart="false" android:animateFirstView="true">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/incoming_digits" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    </ViewFlipper>
     <ViewFlipper android:id="@+id/caption_flip"
         android:layout_width="match_parent" android:layout_height="match_parent"
         android:inAnimation="@anim/radar_appear"

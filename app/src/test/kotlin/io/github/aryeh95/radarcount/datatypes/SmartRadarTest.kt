@@ -1,6 +1,7 @@
 package io.github.aryeh95.radarcount.datatypes
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aryeh95.radarcount.data.SpeedSetting
 import io.github.aryeh95.radarcount.engine.RadarStatus
 import org.junit.jupiter.api.Test
 
@@ -11,6 +12,20 @@ class SmartRadarTest {
     private val live = SmartRadar.of(approach, 0)
     private val idle = SmartRadar.of(clear, 0)
     private val passed = SmartRadar.of(report, 1100)
+
+    @Test fun hidingRadarUnitsPreservesConversionsAndSpeedMode() {
+        for (imperial in listOf(true, false)) for (mode in SpeedSetting.entries) {
+            for (input in listOf(approach, report)) {
+                val settings = input.settings.copy(comboSpeedMode = mode)
+                val sample = input.copy(useImperial = imperial, settings = settings)
+                val shown = SmartRadar.of(sample, 1100)
+                val hidden = SmartRadar.of(sample.copy(settings = settings.copy(showRadarUnits = false)), 1100)
+                val qualifier = if (mode == SpeedSetting.RELATIVE) "CLOSING" else ""
+                assertThat(hidden).isEqualTo(shown.copy(speedLabel = qualifier, distanceLabel = ""))
+                assertThat(hidden.motionFrom(shown)).isEqualTo(Motion.NONE)
+            }
+        }
+    }
 
     @Test fun threatChangeIsInstantAndRespectsPreferences() {
         val high = FieldDataType.highThreat(approach)

@@ -115,6 +115,9 @@ class RenderOnDeviceTest {
         return listOf(
             Case("approaching", listOf(threat)),
             Case("clear", listOf(clear)),
+            Case("radar-digits", listOf(threat.copy(settings = threat.settings.copy(showRadarUnits = false)))),
+            Case("radar-closing", listOf(threat.copy(settings = relative.copy(showRadarUnits = false)))),
+            Case("pass-held-radar-digits", listOf(held.copy(settings = hold.copy(showRadarUnits = false)))),
             Case("icons-off", listOf(threat.copy(settings = relative.copy(showDataIcons = false)))),
             Case("icons-off-clear", listOf(clear.copy(settings = clear.settings.copy(showDataIcons = false)))),
             Case("icons-off-classic", listOf(threat.copy(settings = all.copy(showDataIcons = false)))),

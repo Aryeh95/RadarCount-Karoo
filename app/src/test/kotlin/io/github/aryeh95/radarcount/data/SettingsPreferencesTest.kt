@@ -12,9 +12,9 @@ class SettingsPreferencesTest {
     @Test fun fieldVisibilityDefaultsOnAndRoundTripsIndependently() {
         val p = mutablePreferencesOf()
         val defaults = SettingsPreferences.read(p)
-        assertThat(defaults.showDataIcons && defaults.showSpeedUnits && defaults.showDistanceUnits).isTrue()
+        assertThat(defaults.showDataIcons && defaults.showRadarUnits && defaults.showSpeedUnits && defaults.showDistanceUnits).isTrue()
         for (s in listOf(defaults.copy(showDataIcons = false), defaults.copy(showSpeedUnits = false),
-            defaults.copy(showDistanceUnits = false), defaults)) {
+            defaults.copy(showDistanceUnits = false), defaults.copy(showRadarUnits = false), defaults)) {
             SettingsPreferences.write(p, s)
             assertThat(SettingsPreferences.read(p)).isEqualTo(s)
         }

@@ -221,6 +221,9 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             if (!settings.smartLayout) Hint(stringResource(R.string.settings_radar_field_hint))
             if (settings.smartLayout) {
                 RadarPreview(config(ComboDataType.TYPE_ID), clear, approaching, passed)
+                ToggleRow(stringResource(R.string.settings_show_units), settings.showRadarUnits) {
+                    save(settings.copy(showRadarUnits = it))
+                }
                 ToggleRow(stringResource(R.string.show_behind), settings.showBehind) { save(settings.copy(showBehind = it)) }
                 if (settings.showBehind) {
                     ToggleRow(stringResource(R.string.traffic_colors), settings.trafficColors) { save(settings.copy(trafficColors = it)) }

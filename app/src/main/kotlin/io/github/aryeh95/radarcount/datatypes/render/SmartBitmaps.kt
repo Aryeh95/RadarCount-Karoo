@@ -104,18 +104,22 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         }
         if (s.stage == Stage.PASSED) {
             if (Part.LABELS in parts) {
-                put("PASSED  ·  ${s.speedLabel}", .5f, .12f, .97f)
+                val caption = if (s.speedLabel.isEmpty()) "PASSED" else "PASSED  ·  ${s.speedLabel}"
+                put(caption, .5f, .12f, .97f)
             }
             if (Part.SPEED in parts) number(s.speed, .5f, .47f, .95f, .57f, colors.held)
             return
         }
+        // Keep both readings aligned when only the closing-speed qualifier remains.
+        val valueY = if (s.hasCaptions) .735f else .62f
+        val scale = if (s.hasCaptions) .47f else .57f
         if (Part.SPEED in parts) {
-            put(s.speedLabel, .25f, .385f, .48f)
-            number(s.speed, .25f, .735f, .48f, .47f)
+            if (s.speedLabel.isNotEmpty()) put(s.speedLabel, .25f, .385f, .48f)
+            number(s.speed, .25f, valueY, .48f, scale)
         }
         if (Part.RANGE in parts) {
-            put(s.distanceLabel, .75f, .385f, .48f)
-            number(s.distance, .75f, .735f, .48f, .47f)
+            if (s.distanceLabel.isNotEmpty()) put(s.distanceLabel, .75f, .385f, .48f)
+            number(s.distance, .75f, valueY, .48f, scale)
             canvas.drawRect(w / 2f - 1, h * .316f, w / 2f + 1, h * .93f, Paint().apply { color = colors.label })
         }
         if (Part.LABELS in parts && s.behind > 0) {
@@ -166,7 +170,8 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             Motion.PASS -> {
                 layer(R.id.old_count, R.id.old_flip, old, Part.COUNT)
                 layer(R.id.outgoing, R.id.out_flip, old, Part.RANGE)
-                layer(R.id.incoming, R.id.in_flip, s, Part.SPEED)
+                if (old.hasCaptions) layer(R.id.incoming, R.id.in_flip, s, Part.SPEED)
+                else layer(R.id.incoming_digits, R.id.digits_flip, s, Part.SPEED)
                 layer(R.id.caption, R.id.caption_flip, s, Part.LABELS)
             }
             Motion.NONE -> Unit

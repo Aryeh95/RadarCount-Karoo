@@ -20,6 +20,8 @@ internal data class SmartRadar(
     val showIcons: Boolean,
     val rate: String
 ) {
+    val hasCaptions: Boolean get() = speedLabel.isNotEmpty() || distanceLabel.isNotEmpty()
+
     fun motionFrom(old: SmartRadar?, enabled: Boolean = true): Motion = when {
         !enabled -> Motion.NONE
         old == null || stage == Stage.OFFLINE || old.stage == Stage.OFFLINE -> Motion.NONE
@@ -56,9 +58,13 @@ internal data class SmartRadar(
             val distance = traffic?.nearestM?.takeIf { it > 0 }?.let { Units.distanceValue(it, imperial) }
             val rate = if (stage == Stage.CLEAR)
                 VehiclesPerHourDataType.format(input.stats.count, input.rideTimeMs) else "--"
+            val speedLabel = when {
+                !s.showRadarUnits -> if (absolute) "" else "CLOSING"
+                absolute -> Units.speedUnitCaption(imperial)
+                else -> "CLOSING ${Units.speedUnitCaption(imperial)}"
+            }
             return SmartRadar(stage, input.passCount, speed?.toString() ?: "--", distance?.toString() ?: "--",
-                (if (absolute) "" else "CLOSING ") + Units.speedUnitCaption(imperial),
-                Units.distanceUnitCaption(imperial),
+                speedLabel, if (s.showRadarUnits) Units.distanceUnitCaption(imperial) else "",
                 if (s.showBehind) traffic?.vehicles ?: 0 else 0,
                 if (s.showBehind && s.trafficColors) traffic?.level ?: 0 else 0, s.showDataIcons, rate)
         }
