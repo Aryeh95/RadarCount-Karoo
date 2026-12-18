@@ -19,15 +19,15 @@
 <p align="center">
   <img src="store/screenshot-fields.png" width="250" alt="RadarCount data fields on a Karoo ride page">
   &nbsp;
-  <img src="store/screenshot-settings-radar-previews.png" width="250" alt="The Radar field with no vehicle, a vehicle approaching, and after a pass">
+  <img src="docs/screenshots/smart-radar.png" width="250" alt="Smart Radar with two vehicles behind and a high threat badge">
   &nbsp;
-  <img src="store/screenshot-settings-vehicle-speed.png" width="250" alt="Vehicle Speed field, live and holding a passed car's speed">
+  <img src="docs/screenshots/report.png" width="250" alt="Sample ride report with traffic and speed statistics">
 </p>
 
 ## What it does
 
-- **Counts every car that passes you** on a ride, and the rate per hour.
-- **Shows each car's speed and distance** as it comes up behind you, and can
+- **Counts vehicles that pass you** on a ride, and the rate per hour.
+- **Shows the nearest vehicle's speed and distance** as it comes up behind you, and can
   keep a passed car's speed on screen for a few seconds.
 - **Writes the same FIT fields as the Garmin
   [My Bike Radar Traffic](https://github.com/kartoone/mybiketraffic) app,**
@@ -40,7 +40,7 @@ It works on the Karoo 2 and Karoo 3 with any ANT+ rear radar the Karoo pairs
 with. No alerts, no sounds, no network access.
 
 On real rides the count stays within a car or two of mybiketraffic.com's:
-47 against 48 on a quiet 2½-hour ride, 209 against 213 on a busy one.
+47 against 48 on a quiet 2Â½-hour ride, 209 against 213 on a busy one.
 
 ## Install
 
@@ -81,7 +81,7 @@ offline. Classic and the individual fields show `NO RADAR`.
 
 New installs start with Smart Radar, animations and a five-second speed report.
 Upgrades with saved classic settings keep the classic layout. You can change
-layouts under **Fields → Radar**. Switch off **Smart radar
+layouts under **Fields â†’ Radar**. Switch off **Smart radar
 layout** to use the original controls. Turn off **Animate transitions** to keep
 the same three layouts and swap them instantly.
 
@@ -90,10 +90,10 @@ shows a grey report. A new target interrupts it, even before a speed is
 available. Another confirmed pass replaces the report and restarts its timer.
 The count returns to the center when a vehicle turns away or the report ends.
 Ordinary number changes never animate. The picker cycles through sample data.
-In **Fields → Radar**, tap **Next** to pause and step through the preview.
+In **Fields â†’ Radar**, tap **Next** to pause and step through the preview.
 The **Show count behind (2+)** badge appears for two or more vehicles.
 With **Color by threat** on, the badge is amber at
-levels 1–2 and red at level 3. Turning color off keeps a monochrome badge.
+levels 1â€“2 and red at level 3. Turning color off keeps a monochrome badge.
 The clear-road footer shows `-- / HOUR` until ten minutes of recording time.
 
 ### Speed after a pass
@@ -108,20 +108,24 @@ estimates it from how fast the distance shrinks.
 
 ## Settings
 
-Open the RadarCount app on the Karoo. **Status** shows the radar's state and
-the count, with a reset button. **Report** shows recording statistics during a ride
-and stores the latest session locally when recording ends. This can include
-a discarded ride. The date is the local start date. Recording time, the hourly
-rate and the busiest rolling ten minutes exclude pauses. The busiest window
-appears after ten recorded minutes and counts all passes. Average, 85th
-percentile (nearest rank) and fastest road speed use only measured passes.
-Older summaries omit statistics that were not recorded. **Setup** has the app-wide settings. **Fields** has a card per data field.
-Ride statistics always start from zero even if you keep a running count.
+Open RadarCount on the Karoo and choose a tab.
+
+- **Status** shows the radar connection and current count. You can reset the count here.
+- **Report** shows the current recording or the latest session saved on the device. When no ride is available, tap **Preview sample report**.
+- **Fields** lets you preview and customize individual ride fields.
+- **Setup** controls units, colors, sensitivity and the automatic count reset.
+
+The report uses the local ride start date. Recording time, the hourly rate and the
+busiest rolling ten minutes exclude pauses. The busiest window appears after ten
+recorded minutes and counts all passes. Average, 85th percentile (nearest rank)
+and fastest road speed use only measured passes. Ride statistics start from zero
+even when you keep a running count. A discarded ride can replace the last report.
+Older reports omit statistics that were unavailable when the ride was recorded.
 
 <p align="center">
-  <img src="store/screenshot-settings-fields.png" width="250" alt="The Field tab, with a card per data field">
+  <img src="docs/screenshots/fields.png" width="250" alt="Fields tab with a card for each data field">
   &nbsp;
-  <img src="store/screenshot-settings-radar.png" width="250" alt="Settings for the Radar field">
+  <img src="docs/screenshots/field-icon.png" width="250" alt="Vehicles preview with separate Header and Icon switches">
 </p>
 
 | Setup tab | Options |
@@ -136,18 +140,28 @@ the size it last had on your ride page, together with its settings:
 
 | Field | Settings |
 |-------|----------|
-| Radar | Absolute or relative speed; what it shows with the road clear and with a car on the radar; the small count; the header; the captions, or units after the digits; speed after a pass. |
-| Vehicle Speed | Choose absolute or relative speed, show the header or units, and set how long to show a passed vehicle’s speed. |
-| Vehicle Distance | Show the header or units independently. |
-| Vehicles, Vehicles per Hour | The header. |
+| Smart Radar | Icon, units, speed mode and label, count behind, threat colors, animation and pass duration. |
+| Classic Radar | Clear and approaching layouts, header, icon, count badge, captions, unit placement, speed mode and pass duration. |
+| Vehicles and Vehicles per Hour | Header and icon. |
+| Vehicle Speed | Header, icon, units, speed mode and label, and pass duration. |
+| Vehicle Distance | Header, icon and units. |
+| Traffic Summary | Preview only. |
 
-Each field with an icon has its own **Icon** switch in **Fields**. Radar shares one switch between Smart and Classic layouts. If an icon only appears in the header, switching off the header hides the control and remembers your choice. Upgrading from a beta with Data icons off starts all five switches off.
+**Header and Icon** — Turn off **Icon** to keep the field name by itself.
+Turn off **Header** to give the value the whole field. This hides the icon
+switch and remembers its setting. Smart Radar always offers **Icon** because
+it also draws a car beside the count. Smart and Classic share the Radar icon
+setting. If you disabled Data icons in an earlier beta, all five fields start
+with icons off. You can enable them one at a time.
 
-**Show units** defaults to on and can be set independently in Smart Radar, Vehicle Speed and Vehicle Distance. Turning it off hides speed and distance units without changing the conversion selected in Setup. Smart Radar keeps the PASSED label and the hourly rate. The classic layout and ride report are unaffected.
+**Show units** — Smart Radar, Vehicle Speed and Vehicle Distance each have a
+separate switch, on by default. Hiding units keeps the conversion selected in
+Setup. Smart Radar keeps the PASSED label and the hourly rate.
 
-**Show speed type** starts off on new installs. On upgrade, a field with saved Relative speed keeps its speed type visible unless you already switched it off. Vehicle Speed shows SPEED and Smart Radar shows MPH or KPH. Enable it separately in each field to prefix the label with VEHICLE or RELATIVE. Smart Radar shortens RELATIVE to REL when the full caption would need smaller text. With units hidden, Smart Radar shows just the selected type if enabled.
-
-Turning a header off gives the value the whole field.
+**Show speed type** — Vehicle Speed shows SPEED and Smart Radar shows MPH or
+KPH by default. Enable this option separately in each field to add VEHICLE or
+RELATIVE. Smart Radar shortens RELATIVE to REL when space is tight. Fields
+already set to Relative speed on upgrade keep the cue unless you disabled it.
 
 ## Why mybiketraffic.com's count can differ
 
