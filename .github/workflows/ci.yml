@@ -37,6 +37,11 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      - name: Verify published Karoo SDK checksums for review
+        run: |
+          cd "$HOME/.gradle/caches/modules-2/files-2.1/io.hammerhead/karoo-ext/1.1.9"
+          sha256sum */karoo-ext-1.1.9.{aar,module,pom}
+
       - name: Assemble debug APK
         env:
           USERNAME: ${{ github.actor }}
