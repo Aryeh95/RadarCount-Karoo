@@ -175,14 +175,19 @@ object ComboLayout {
         var sizes = sizesFor(1, gapDp)
         var block = block(plan, sizes, density, measurer)
         var fits = false
-        for (sp in (textSizeSp * factor).toInt().coerceAtLeast(1) downTo 1) {
-            val s = sizesFor(sp, gapDp)
-            val b = block(plan, s, density, measurer)
-            if (b.width <= roomW && b.bottom - b.top <= roomH) {
-                sizes = s
-                block = b
-                fits = true
-                break
+        // In a quarter-width tile the three captions alone can exceed the width
+        // at 9 sp. Only then relax the caption floor and refit the digits too.
+        val largest = (textSizeSp * factor).toInt().coerceAtLeast(1)
+        fit@ for (minCaption in 9 downTo 1) {
+            for (sp in largest downTo 1) {
+                val s = sizesFor(sp, gapDp, minCaption)
+                val b = block(plan, s, density, measurer)
+                if (b.width <= roomW && b.bottom - b.top <= roomH) {
+                    sizes = s
+                    block = b
+                    fits = true
+                    break@fit
+                }
             }
         }
         val left = if (widthPx <= 0) 0f else (widthPx - block.width) / 2
@@ -193,8 +198,8 @@ object ComboLayout {
         return Arrangement(sizes, texts, headerPx, fits)
     }
 
-    private fun sizesFor(valueSp: Int, gapDp: Int): Sizes {
-        val captionSp = (valueSp * CAPTION_RATIO).toInt().coerceIn(9, 16)
+    private fun sizesFor(valueSp: Int, gapDp: Int, minCaption: Int = 9): Sizes {
+        val captionSp = (valueSp * CAPTION_RATIO).toInt().coerceIn(minCaption, 16)
         val badgeSp = (valueSp * BADGE_RATIO).toInt().coerceAtLeast(10)
         return Sizes(valueSp, captionSp, badgeSp, gapDp)
     }

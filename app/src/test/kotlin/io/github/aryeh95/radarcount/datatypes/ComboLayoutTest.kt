@@ -15,6 +15,13 @@ class ComboLayoutTest {
         dist = "DIST", speedUnit = "MPH", distUnit = "FT"
     )
 
+    @Test fun quarterWidthAllValuesFitWithReadableDigits() {
+        val plan = ComboLayout.plan(true, 48, 60, 571, true, Settings(comboActive = ComboActiveSetting.ALL), labels)
+        val result = ComboLayout.arrange(plan, 118, 126, 46, 1.875f, false)
+        assertThat(result.fits).isTrue()
+        assertThat(result.sizes.valueSp).isGreaterThan(result.sizes.captionSp)
+    }
+
     @Test
     @DisplayName("idle with count-only shows one captioned count")
     fun idleCountOnly() {
