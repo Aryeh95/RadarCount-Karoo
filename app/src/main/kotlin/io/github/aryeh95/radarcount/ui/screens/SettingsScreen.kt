@@ -240,7 +240,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             SpeedModeDropdown(settings.comboSpeedMode) { save(settings.copy(comboSpeedMode = it)) }
             Hint(stringResource(R.string.settings_speed_hint))
             if (settings.smartLayout) {
-                ToggleRow(stringResource(R.string.settings_speed_prefix), settings.showRadarSpeedType) {
+                ToggleRow(stringResource(R.string.settings_show_speed_type), settings.showRadarSpeedType) {
                     save(settings.copy(showRadarSpeedType = it))
                 }
                 ToggleRow(stringResource(R.string.animate_radar), settings.animateRadar) { save(settings.copy(animateRadar = it)) }
@@ -289,7 +289,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             Hint(stringResource(R.string.settings_speed_hint))
             HeaderToggle(settings.speedHeader) { save(settings.copy(speedHeader = it)) }
             if (settings.speedHeader) {
-                ToggleRow(stringResource(R.string.settings_speed_prefix), settings.showSpeedType) {
+                ToggleRow(stringResource(R.string.settings_show_speed_type), settings.showSpeedType) {
                     save(settings.copy(showSpeedType = it))
                 }
             }

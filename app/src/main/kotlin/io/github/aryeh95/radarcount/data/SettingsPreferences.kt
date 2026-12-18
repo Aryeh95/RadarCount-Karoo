@@ -53,17 +53,21 @@ internal object SettingsPreferences {
 
     private fun fieldSizeKey(typeId: String) = stringPreferencesKey(FIELD_SIZE_PREFIX + typeId)
 
+    private fun Preferences.speedMode(key: Preferences.Key<String>): SpeedSetting =
+        (this[key] ?: this[KEY_LEGACY_SPEED]).enumOr(SpeedSetting.ABSOLUTE)
+
     fun read(p: Preferences): Settings = Settings(
         units = p[KEY_UNITS].enumOr(UnitsSetting.AUTO),
         theme = p[KEY_THEME].enumOr(ThemeSetting.AUTO),
         sensitivity = p[KEY_SENSITIVITY].enumOr(SensitivitySetting.NORMAL),
-        speedMode = (p[KEY_SPEED_MODE] ?: p[KEY_LEGACY_SPEED]).enumOr(SpeedSetting.ABSOLUTE),
-        comboSpeedMode = (p[KEY_COMBO_SPEED_MODE] ?: p[KEY_LEGACY_SPEED]).enumOr(SpeedSetting.ABSOLUTE),
+        speedMode = p.speedMode(KEY_SPEED_MODE),
+        comboSpeedMode = p.speedMode(KEY_COMBO_SPEED_MODE),
         speedPassHold = p[KEY_SPEED_PASS_HOLD].enumOr(PassHoldSetting.OFF),
         showDataIcons = p[KEY_DATA_ICONS] ?: true,
-        showRadarSpeedType = p[KEY_RADAR_SPEED_TYPE] ?: false,
+        // Preserve the relative-speed cue on upgrade only until a switch value is saved.
+        showRadarSpeedType = p[KEY_RADAR_SPEED_TYPE] ?: (p.speedMode(KEY_COMBO_SPEED_MODE) == SpeedSetting.RELATIVE),
         showRadarUnits = p[KEY_RADAR_UNITS] ?: true,
-        showSpeedType = p[KEY_SPEED_TYPE] ?: false,
+        showSpeedType = p[KEY_SPEED_TYPE] ?: (p.speedMode(KEY_SPEED_MODE) == SpeedSetting.RELATIVE),
         showSpeedUnits = p[KEY_SPEED_UNITS] ?: true,
         showDistanceUnits = p[KEY_DISTANCE_UNITS] ?: true,
         countHeader = p[KEY_COUNT_HEADER] ?: true,

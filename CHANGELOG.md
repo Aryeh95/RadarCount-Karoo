@@ -12,7 +12,7 @@ matching section below as its description.
 
 ### Changed
 - Smart Radar shows the vehicles-behind badge and its threat color only for two or more vehicles behind. Speed captions have more space beside the divider.
-- Closing speed is now called **Relative speed**. Vehicle Speed and Smart Radar each have an optional **Show speed type** switch. By default the headers show SPEED and MPH or KPH respectively. Speed calculations are unchanged by this setting.
+- Closing speed is now called **Relative speed**. Vehicle Speed and Smart Radar each have an optional **Show speed type** switch. New installs show SPEED and MPH or KPH respectively. Upgrades keep the speed type visible for fields set to Relative speed unless you already turned it off. Smart Radar uses REL when space is tight. Speed calculations are unchanged by this setting.
 - The hourly rate starts after ten minutes of recording, excluding pauses. Until then, Smart Radar shows `-- / HOUR` and the Vehicles per Hour field and Report show `--`.
 - The FIT field `passing_speedabs` now adds rider speed and closing speed before rounding. This can change a recorded road speed by 1 mph or 1 km/h. This rounding change does not affect vehicle counts on mybiketraffic.com.
 

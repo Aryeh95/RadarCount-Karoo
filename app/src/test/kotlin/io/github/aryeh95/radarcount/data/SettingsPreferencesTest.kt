@@ -22,6 +22,20 @@ class SettingsPreferencesTest {
         }
     }
 
+    @Test fun relativeSpeedUpgradesKeepEachCueUnlessExplicitlyHidden() {
+        val speed = stringPreferencesKey("speed_mode")
+        val radar = stringPreferencesKey("combo_speed_mode")
+        for (relative in listOf(speed, radar)) {
+            val p = mutablePreferencesOf(relative to "RELATIVE")
+            val upgraded = SettingsPreferences.read(p)
+            assertThat(upgraded.showSpeedType).isEqualTo(relative == speed)
+            assertThat(upgraded.showRadarSpeedType).isEqualTo(relative == radar)
+            val hidden = upgraded.copy(showSpeedType = false, showRadarSpeedType = false)
+            SettingsPreferences.write(p, hidden)
+            assertThat(SettingsPreferences.read(p)).isEqualTo(hidden)
+        }
+    }
+
     @Test fun upgradesKeepClassicAndMotionPreferencesRoundTrip() {
         val p = mutablePreferencesOf(stringPreferencesKey("combo_idle") to "COUNT")
         assertThat(SettingsPreferences.read(p).smartLayout).isFalse()
@@ -102,6 +116,8 @@ class SettingsPreferencesTest {
         val s = SettingsPreferences.read(p)
         assertThat(s.speedMode).isEqualTo(SpeedSetting.RELATIVE)
         assertThat(s.comboSpeedMode).isEqualTo(SpeedSetting.RELATIVE)
+        assertThat(s.showSpeedType).isTrue()
+        assertThat(s.showRadarSpeedType).isTrue()
         SettingsPreferences.write(p, s.copy(comboSpeedMode = SpeedSetting.ABSOLUTE))
         assertThat(p[stringPreferencesKey("speed")]).isNull()
         val after = SettingsPreferences.read(p)

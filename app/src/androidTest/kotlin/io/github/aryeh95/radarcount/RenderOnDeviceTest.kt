@@ -85,6 +85,8 @@ class RenderOnDeviceTest {
             Size("k3-half", cfg(30 to 12, 238, 126, 46)),
             Size("k3-half-left", cfg(30 to 12, 238, 126, 46, ViewConfig.Alignment.LEFT)),
             Size("k3-half-center", cfg(30 to 12, 238, 126, 46, ViewConfig.Alignment.CENTER)),
+            Size("third", cfg(20 to 12, w / 3 - 2, 126, 46)),
+            Size("quarter", cfg(15 to 12, w / 4 - 2, 126, 46)),
             Size("half-small", cfg(30 to 12, w / 2 - 2, dp(67), 46)),
             Size("half", cfg(30 to 15, w / 2 - 2, dp(85), 46)),
             Size("full", cfg(60 to 15, w - 2, dp(85), 69)),

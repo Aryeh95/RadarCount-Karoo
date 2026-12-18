@@ -21,6 +21,14 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
     private val size = minOf(h.toFloat(), w * .72f)
     private val label = minOf(size * .17f, 30f)
 
+    private val speedCaptionWidth = .44f
+
+    // Use the same abbreviation on approach and pass, based on the narrower approach column.
+    private fun speedCaption(value: String): String =
+        if (value.startsWith("RELATIVE") && text.width(value, FieldFont.LABEL, label) > w * speedCaptionWidth - 5f)
+            "REL" + value.removePrefix("RELATIVE")
+        else value
+
     private inner class Tile(private val context: Context) {
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -103,7 +111,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         }
         if (s.stage == Stage.PASSED) {
             if (Part.LABELS in parts) {
-                val caption = if (s.speedLabel.isEmpty()) "PASSED" else "PASSED  ·  ${s.speedLabel}"
+                val caption = if (s.speedLabel.isEmpty()) "PASSED" else "PASSED  ·  ${speedCaption(s.speedLabel)}"
                 put(caption, .5f, .12f, .97f)
             }
             if (Part.SPEED in parts) number(s.speed, .5f, .47f, .95f, .57f, colors.held)
@@ -113,7 +121,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val valueY = if (s.hasCaptions) .735f else .62f
         val scale = if (s.hasCaptions) .47f else .57f
         if (Part.SPEED in parts) {
-            if (s.speedLabel.isNotEmpty()) put(s.speedLabel, .25f, .385f, .44f)
+            if (s.speedLabel.isNotEmpty()) put(speedCaption(s.speedLabel), .25f, .385f, speedCaptionWidth)
             number(s.speed, .25f, valueY, .48f, scale)
         }
         if (Part.RANGE in parts) {
