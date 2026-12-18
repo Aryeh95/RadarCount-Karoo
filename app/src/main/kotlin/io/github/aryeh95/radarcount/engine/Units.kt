@@ -8,6 +8,9 @@ import kotlin.math.roundToInt
 object Units {
     private const val FEET_PER_METER = 3.28084
 
+    fun speed(mps: Double, imperial: Boolean): Int =
+        (mps * if (imperial) 2.23694 else 3.6).roundToInt().coerceAtLeast(0)
+
     fun metersToFeet(meters: Int): Int = (meters * FEET_PER_METER).roundToInt()
 
     /** Distance with its unit and no space, as the fields show it: 45m or 148ft. */

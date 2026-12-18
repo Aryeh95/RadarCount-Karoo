@@ -38,6 +38,44 @@ class RadarFeed(private val karoo: KarooSystemService) {
     private val targetTracker = TargetTracker()
     private val lock = Any()
     /** The RADAR stream's consumer id while it is open. Read and written under [lock]. */
+    data class Display(val status: RadarStatus, val count: Int, val closing: Double?, val pass: TargetTracker.Pass?)
+    private val _display = MutableStateFlow(Display(RadarStatus.Off, 0, null, null))
+    val display = _display.asStateFlow()
+    private fun publish() {
+        _display.value = Display(_status.value, _passCount.value, _closingSpeedMps.value, _lastPass.value)
+    }
+
+    // The FIT writer deliberately bridges missing echoes. The screen follows the current packet.
+    @Volatile var trackedClosingMps: Double? = null
+        private set
+    private var ride: RideAccumulator? = null
+    private var activeMs = 0L
+    private var distance: Double? = null
+    private val _stats = MutableStateFlow(RideStats())
+    val stats = _stats.asStateFlow()
+
+    fun beginRide(reset: Boolean) = synchronized(lock) {
+        if (reset) resetPassCounts()
+        activeMs = 0L
+        distance = null
+        ride = RideAccumulator()
+        _stats.value = RideStats()
+    }
+
+    fun tick(ms: Long) = synchronized(lock) {
+        activeMs = ms
+        ride?.let { _stats.value = it.snapshot(ms, distance) }
+    }
+
+    fun distance(meters: Double) = synchronized(lock) {
+        if (ride != null && meters.isFinite() && meters >= 0) distance = meters
+    }
+
+    fun endRide(): RideStats = synchronized(lock) {
+        ride = null
+        _stats.value.also { _stats.value = RideStats() }
+    }
+
     private var streamId: String? = null
     /** Set by the first packet and never cleared, so a later dropout reads as Lost rather than Off. */
     private var heardRadar = false
@@ -110,7 +148,7 @@ class RadarFeed(private val karoo: KarooSystemService) {
     fun start() {
         Log.i(TAG, "Opening the RADAR stream")
         val id = karoo.addConsumer(OnStreamState.StartStreaming(DataType.Type.RADAR)) { event: OnStreamState ->
-            synchronized(lock) { onStreamState(event.state) }
+            synchronized(lock) { onStreamState(event.state); publish() }
         }
         synchronized(lock) { streamId = id }
     }
@@ -149,9 +187,14 @@ class RadarFeed(private val karoo: KarooSystemService) {
         val passed = targetTracker.update(next.rangesM, Clock.nowMs(), next.level, riderMps = riderSpeedMps)
         if (passed > 0 && countingEnabled) {
             _passCount.value += passed
+            ride?.let {
+                it.record(activeMs, distance, targetTracker.confirmedSpeeds, riderSpeedMps)
+                _stats.value = it.snapshot(activeMs, distance)
+            }
             Log.d(TAG, "Counted $passed, ride total ${_passCount.value}")
         }
-        _closingSpeedMps.value = targetTracker.nearestClosingSpeedMps()
+        trackedClosingMps = targetTracker.nearestClosingSpeedMps()
+        _closingSpeedMps.value = targetTracker.visibleClosingMps
         _lastPass.value = targetTracker.lastPass
         packet = next
         trackedRangesM = targetTracker.trackedRangesM()
@@ -170,7 +213,9 @@ class RadarFeed(private val karoo: KarooSystemService) {
         if (fault) trackerClears++
         _closingSpeedMps.value = null
         _lastPass.value = null
+        trackedClosingMps = null
         _status.value = status
+        publish()
     }
 
     /** Count passes (true) or only track them (false, while the ride is paused). */
@@ -197,8 +242,11 @@ class RadarFeed(private val karoo: KarooSystemService) {
             targetTracker.resetHeading()
             targetTracker.resetDiagnostics()
             trackerClears = 0
+            _closingSpeedMps.value = null
+            trackedClosingMps = null
             _passCount.value = 0
             _lastPass.value = null
+            publish()
         }
     }
 }

@@ -102,9 +102,7 @@ private fun derive(input: FieldDataType.RenderInput, mode: SpeedSetting = SpeedS
     val relative = input.closingSpeedMps?.let {
         RadarCountExtension.toUserSpeedUnits(it, input.useImperial)
     }
-    val absolute = relative?.plus(
-        RadarCountExtension.toUserSpeedUnits(input.riderSpeedMps, input.useImperial)
-    )
+    val absolute = input.closingSpeedMps?.let { Units.speed(it + input.riderSpeedMps, input.useImperial) }
     val distance = traffic?.nearestM?.takeIf { it > 0 }?.let { Units.distanceLabel(it, input.useImperial) }
     val showsAbsolute = mode == SpeedSetting.ABSOLUTE
     return Derived(
@@ -209,7 +207,7 @@ class VehiclesPerHourDataType(
         /** The field for [input]. Shared with the settings preview, which shows exactly these pixels. */
         fun render(context: Context, input: RenderInput, config: ViewConfig, density: Float): FieldFrame {
             if (!input.connected) return noRadarFrame(context, config, density, input.settings, header)
-            return valueFrame(context, config, density, input.settings, header, format(input.passCount, input.rideTimeMs))
+            return valueFrame(context, config, density, input.settings, header, format(input.stats.count, input.rideTimeMs))
         }
     }
 
@@ -217,7 +215,7 @@ class VehiclesPerHourDataType(
         render(context, input, config, density)
 
     override fun key(context: Context, input: RenderInput, config: ViewConfig): Any =
-        listOf(super.key(context, input, config), format(input.passCount, input.rideTimeMs))
+        listOf(input.connected, input.settings, FieldColors.systemNight(context), format(input.stats.count, input.rideTimeMs))
 }
 
 /** Distance to the closest vehicle. */

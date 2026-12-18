@@ -2,6 +2,7 @@ package io.github.aryeh95.radarcount
 
 import android.util.Log
 import io.github.aryeh95.radarcount.data.FieldSizes
+import io.github.aryeh95.radarcount.data.LastRide
 import io.github.aryeh95.radarcount.data.Settings
 import io.github.aryeh95.radarcount.data.SettingsRepository
 import io.github.aryeh95.radarcount.data.UnitsSetting
@@ -127,7 +128,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         fieldViewConfigs.update { it + (typeId to config) }
         val encoded = FieldSizes.encode(config)
         if (settingsRepository.settings.value.fieldSizes[typeId] != encoded) {
-            CoroutineScope(Dispatchers.IO).launch { settingsRepository.saveFieldSize(typeId, encoded) }
+            mainScope.launch(Dispatchers.IO) { settingsRepository.saveFieldSize(typeId, encoded) }
         }
     }
 
@@ -256,6 +257,9 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         }
         // The rider's heading, so the pass counter can tell a car that went
         // straight on at a turn from one that passed.
+        sensorConsumers += karoo.addConsumer(OnStreamState.StartStreaming(DataType.Type.DISTANCE)) { event: OnStreamState ->
+            (event.state as? StreamState.Streaming)?.dataPoint?.singleValue?.let(radarFeed::distance)
+        }
         sensorConsumers += karoo.addConsumer(OnLocationChanged.Params) { event: OnLocationChanged ->
             event.orientation?.let { radarFeed.updateHeading(it) }
         }
@@ -281,7 +285,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
             Log.i(TAG, "Ride started")
             rideRecording = true
             startTrackTrace()
-            if (settings.value.resetOnRideStart) radarFeed.resetPassCounts()
+            radarFeed.beginRide(settings.value.resetOnRideStart)
             acquireRadar()
         }
         resumeRideTime()
@@ -305,6 +309,8 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         _rideTimeMs.value = 0L
         if (rideRecording) {
             rideRecording = false
+            val summary = radarFeed.endRide()
+            if (summary.elapsedMs > 0) LastRide.save(this, summary)
             releaseRadar()
             stopTrackTrace()
         }
@@ -360,6 +366,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         rideTimeJob = mainScope.launch {
             while (isActive) {
                 _rideTimeMs.value = rideTimeBaseMs + (Clock.nowMs() - recordingSinceMs)
+                radarFeed.tick(_rideTimeMs.value)
                 delay(1000L)
             }
         }
@@ -371,6 +378,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
             rideTimeJob = null
             rideTimeBaseMs += Clock.nowMs() - recordingSinceMs
             _rideTimeMs.value = rideTimeBaseMs
+            radarFeed.tick(rideTimeBaseMs)
         }
     }
 
@@ -443,7 +451,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
                 passTotal = passTotal,
                 // The FIT field has no "unknown", and the Garmin app writes 0
                 // for a non-closing target, so an unknown speed writes 0 too.
-                closingMps = feed.closingSpeedMps.value ?: 0.0,
+                closingMps = feed.trackedClosingMps ?: 0.0,
                 riderMps = _riderSpeedMps.value,
                 imperial = imperialUnits.value
             ))

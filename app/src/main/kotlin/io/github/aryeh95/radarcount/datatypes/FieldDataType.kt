@@ -8,6 +8,7 @@ import io.github.aryeh95.radarcount.data.Settings
 import io.github.aryeh95.radarcount.datatypes.render.FieldColors
 import io.github.aryeh95.radarcount.datatypes.render.FieldFrame
 import io.github.aryeh95.radarcount.engine.Clock
+import io.github.aryeh95.radarcount.engine.RideStats
 import io.github.aryeh95.radarcount.engine.RadarStatus
 import io.github.aryeh95.radarcount.engine.TargetTracker
 import io.hammerhead.karooext.extension.DataTypeImpl
@@ -71,7 +72,8 @@ abstract class FieldDataType(
             riderSpeedMps = 7.0,
             useImperial = false,
             settings = Settings(),
-            rideTimeMs = 3_600_000L
+            rideTimeMs = 3_600_000L,
+            stats = RideStats(48, 3_600_000L, 29000.0, 5, 72000L, 530.0)
         )
 
         /**
@@ -103,7 +105,8 @@ abstract class FieldDataType(
         val settings: Settings,
         val rideTimeMs: Long,
         /** The last pass and its speed, for the fields that hold it after a pass (see [PassHold]). */
-        val lastPass: TargetTracker.Pass? = null
+        val lastPass: TargetTracker.Pass? = null,
+        val stats: RideStats = RideStats()
     ) {
         val connected: Boolean
             get() = state is RadarStatus.Live
@@ -123,7 +126,7 @@ abstract class FieldDataType(
      * AUTO colours follow, is put in.
      */
     protected open fun key(context: Context, input: RenderInput, config: ViewConfig): Any =
-        listOf(input.copy(rideTimeMs = 0L), FieldColors.systemNight(context))
+        listOf(input.copy(rideTimeMs = 0L, stats = RideStats()), FieldColors.systemNight(context))
 
     /**
      * Renders one frame as the Karoo would receive it, outside the Karoo. For the on-device render
@@ -141,26 +144,10 @@ abstract class FieldDataType(
 
     private fun liveInputs(): Flow<RenderInput> {
         val feed = service.radarFeed
-        return combine(
-            feed.status,
-            feed.passCount,
-            feed.closingSpeedMps,
-            service.riderSpeedMps,
-            service.imperialUnits,
-            service.settings,
-            service.rideTimeMs,
-            feed.lastPass
-        ) { values ->
-            RenderInput(
-                state = values[0] as RadarStatus,
-                passCount = values[1] as Int,
-                closingSpeedMps = values[2] as Double?,
-                riderSpeedMps = values[3] as Double,
-                useImperial = values[4] as Boolean,
-                settings = values[5] as Settings,
-                rideTimeMs = values[6] as Long,
-                lastPass = values[7] as TargetTracker.Pass?
-            )
+        return combine(feed.display, service.riderSpeedMps, service.imperialUnits, service.settings, feed.stats) {
+            display, rider, imperial, settings, stats ->
+            RenderInput(display.status, display.count, display.closing, rider, imperial, settings,
+                stats.elapsedMs, display.pass, stats)
         }.distinctUntilChanged()
     }
 

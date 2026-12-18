@@ -1,6 +1,5 @@
 package io.github.aryeh95.radarcount.engine
 
-import kotlin.math.roundToInt
 
 /**
  * Turns one-per-second radar samples into the MyBikeTraffic developer field
@@ -36,8 +35,7 @@ class FitRecordWriter(
 
         /** m/s to the rider's speed unit, rounded, never negative. */
         fun toUserSpeedUnits(metersPerSecond: Double, imperial: Boolean): Int {
-            val v = if (imperial) metersPerSecond * 2.23694 else metersPerSecond * 3.6
-            return v.roundToInt().coerceAtLeast(0)
+            return Units.speed(metersPerSecond, imperial)
         }
     }
 
@@ -110,7 +108,7 @@ class FitRecordWriter(
         }
 
         val passingSpeed = if (s.tracked) toUserSpeedUnits(s.closingMps, s.imperial) else 0
-        val passingSpeedAbs = if (passingSpeed > 0) passingSpeed + toUserSpeedUnits(s.riderMps, s.imperial) else 0
+        val passingSpeedAbs = if (passingSpeed > 0) Units.speed(s.closingMps + s.riderMps, s.imperial) else 0
 
         var live = false
         val record = when {

@@ -17,6 +17,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import io.github.aryeh95.radarcount.data.LastRide
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,9 +45,10 @@ import io.github.aryeh95.radarcount.ui.theme.KarooSlate
 @Composable
 fun StatusTab(extension: RadarCountExtension?, onResetCount: () -> Unit) {
     val feed = extension?.radarFeed
-    val status = feed?.status?.collectAsState()?.value ?: RadarStatus.Off
-    val passed = feed?.passCount?.collectAsState()?.value ?: 0
-    val closingMps = feed?.closingSpeedMps?.collectAsState()?.value
+    val display = feed?.display?.collectAsState()?.value
+    val status = display?.status ?: RadarStatus.Off
+    val passed = display?.count ?: 0
+    val closingMps = display?.closing
     val riderMps = extension?.riderSpeedMps?.collectAsState()?.value ?: 0.0
     val imperial = extension?.imperialUnits?.collectAsState()?.value ?: false
 
@@ -64,6 +67,29 @@ fun StatusTab(extension: RadarCountExtension?, onResetCount: () -> Unit) {
             ApproachStat(closingMps.takeIf { status.traffic != null }, riderMps, imperial)
         }
         Spacer(modifier = Modifier.height(12.dp))
+        val current = feed?.stats?.collectAsState()?.value
+        val live = current != null && current.elapsedMs > 0
+        val context = LocalContext.current
+        val summary = if (live) current else androidx.compose.runtime.remember(live) { LastRide.load(context) }
+        summary?.let { ride ->
+            Text(if (live) "THIS RIDE" else "LAST SESSION", color = KarooSlate, fontWeight = FontWeight.Bold)
+            val distance = ride.distanceM?.let { String.format(java.util.Locale.US, "%.1f %s",
+                it / if (imperial) 1609.344 else 1000.0, if (imperial) "mi" else "km") }
+            val seconds = ride.elapsedMs / 1000
+            val duration = String.format(java.util.Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+            Text(listOfNotNull(distance, duration).joinToString("  ·  "), color = Ink)
+            Text("${ride.count} vehicles", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            val rate = io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType.format(ride.count, ride.elapsedMs)
+            val density = ride.density(imperial)?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "--"
+            Text("$rate / hour   ·   $density / ${if (imperial) "mi" else "km"}", color = Ink)
+            if (live) Text("${ride.lastFive} in the last 5 min", color = Ink)
+            if (ride.averageMps != null && ride.maximumMps != null) {
+                val avg = Units.speed(ride.averageMps, imperial)
+                val max = Units.speed(ride.maximumMps, imperial)
+                Text("Avg $avg   ·   Max $max ${Units.speedUnitLabel(imperial)}", color = Ink)
+                Text("${ride.measured} measured passes", color = InkMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         TextButton(onClick = onResetCount) {
             Text(stringResource(R.string.status_reset_count), color = KarooSlate)
         }
@@ -106,7 +132,7 @@ private fun threatColor(level: Int) = when (level) {
 private fun ApproachStat(closingMps: Double?, riderMps: Double, imperial: Boolean) {
     val unit = Units.speedUnitLabel(imperial)
     val closing = closingMps?.let { RadarCountExtension.toUserSpeedUnits(it, imperial) }
-    val road = closing?.plus(RadarCountExtension.toUserSpeedUnits(riderMps, imperial))
+    val road = closingMps?.let { Units.speed(it + riderMps, imperial) }
     Stat(
         label = stringResource(R.string.status_approach, unit),
         value = closing?.toString() ?: "--",

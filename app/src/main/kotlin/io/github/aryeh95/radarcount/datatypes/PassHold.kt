@@ -1,7 +1,7 @@
 package io.github.aryeh95.radarcount.datatypes
 
 import io.github.aryeh95.radarcount.data.PassHoldSetting
-import io.github.aryeh95.radarcount.engine.FitRecordWriter
+import io.github.aryeh95.radarcount.engine.Units
 import io.github.aryeh95.radarcount.engine.TargetTracker
 
 /**
@@ -28,7 +28,6 @@ object PassHold {
      * closing speed is 0, as the live value does.
      */
     fun shownSpeed(pass: TargetTracker.Pass, imperial: Boolean, absolute: Boolean): Int {
-        val relative = FitRecordWriter.toUserSpeedUnits(pass.closingMps ?: 0.0, imperial)
-        return if (absolute) relative + FitRecordWriter.toUserSpeedUnits(pass.riderMps, imperial) else relative
+        return Units.speed((pass.closingMps ?: 0.0) + (if (absolute) pass.riderMps else 0.0), imperial)
     }
 }

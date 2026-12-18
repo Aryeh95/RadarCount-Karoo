@@ -279,6 +279,11 @@ class TargetTracker(
     var lastPass: Pass? = null
         private set
     private var passSeq = 0
+    // Export every confirmed speed, including unknowns, without changing pass decisions.
+    internal var confirmedSpeeds: List<Double?> = emptyList()
+        private set
+    internal var visibleClosingMps: Double? = null
+        private set
 
     /**
      * Feed one radar packet.
@@ -390,6 +395,13 @@ class TargetTracker(
             }
         }
 
+        confirmedSpeeds = passSpeeds
+        // A missing track stays eligible for counting and FIT, never for a different car’s display.
+        val nearest = rangesM.filter { it > 0 }.minOrNull()
+        visibleClosingMps = tracks.firstOrNull {
+            !it.resolved && it.range == nearest && it.lastSeenMs == nowMs
+        }?.let { speedOf(it) }
+
         if (passed > 0) {
             lastPass = Pass(++passSeq, nowMs, passSpeeds.filterNotNull().maxOrNull(), riderMps, passed)
         }
@@ -419,7 +431,10 @@ class TargetTracker(
      * at its approach value instead of chasing the noisy last samples.
      */
     fun nearestClosingSpeedMps(): Double? {
-        val t = nearestTrack() ?: return null
+        return nearestTrack()?.let(::speedOf)
+    }
+
+    private fun speedOf(t: Track): Double? {
         t.frozenSpeedMps?.let { return it }
         if (!hasSpeedEstimate(t.history)) return null
         return estimateClosingSpeed(t.history)
