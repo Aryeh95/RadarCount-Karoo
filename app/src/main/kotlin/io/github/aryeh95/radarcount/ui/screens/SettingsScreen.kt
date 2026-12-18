@@ -24,12 +24,16 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -69,7 +73,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import io.github.aryeh95.radarcount.BuildConfig
 import io.github.aryeh95.radarcount.R
@@ -121,7 +127,41 @@ private fun TabColumn(content: @Composable () -> Unit) {
     }
 }
 
-/** App-wide settings: units, colours, speed mode, counting sensitivity, reset behaviour. Each field's own are on the Field tab. */
+/** Equal touch targets with the selected option inset inside one rounded track. */
+@Composable
+private inline fun <reified T : Enum<T>> SetupChoices(
+    title: String,
+    current: T,
+    labels: List<String>,
+    crossinline onSelect: (T) -> Unit
+) {
+    val shape = RoundedCornerShape(50)
+    val options = enumValues<T>()
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title.uppercase(), modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = KarooSlate,
+            fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().selectableGroup().clip(shape)
+            .background(MaterialTheme.colorScheme.secondaryContainer)) {
+            options.forEachIndexed { i, option ->
+                val selected = current == option
+                Box(
+                    Modifier.weight(1f).selectable(selected, role = Role.RadioButton) {
+                        if (!selected) onSelect(option)
+                    }.padding(3.dp).heightIn(min = 42.dp)
+                        .background(if (selected) KarooSlate else Color.Transparent, shape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(labels[i], color = if (selected) Color.White else Ink,
+                        style = MaterialTheme.typography.labelMedium, fontSize = 12.sp,
+                        letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+/** App-wide settings. Each field's own controls live on the Fields tab. */
 @Composable
 fun GeneralSettingsTab(repository: SettingsRepository) {
     val settings by repository.settings.collectAsState()
@@ -129,17 +169,17 @@ fun GeneralSettingsTab(repository: SettingsRepository) {
     fun save(s: Settings) = scope.launch { repository.update(s) }
 
     TabColumn {
-        EnumDropdown(
+        SetupChoices(
             title = stringResource(R.string.settings_units),
             current = settings.units,
             labels = listOf(stringResource(R.string.settings_units_auto), stringResource(R.string.settings_units_metric), stringResource(R.string.settings_units_imperial))
         ) { save(settings.copy(units = it)) }
-        EnumDropdown(
+        SetupChoices(
             title = stringResource(R.string.settings_theme),
             current = settings.theme,
             labels = listOf(stringResource(R.string.settings_theme_auto), stringResource(R.string.settings_theme_light), stringResource(R.string.settings_theme_dark))
         ) { save(settings.copy(theme = it)) }
-        EnumDropdown(
+        SetupChoices(
             title = stringResource(R.string.settings_sensitivity),
             current = settings.sensitivity,
             labels = listOf(stringResource(R.string.settings_sensitivity_strict), stringResource(R.string.settings_sensitivity_normal), stringResource(R.string.settings_sensitivity_relaxed))
@@ -154,8 +194,17 @@ fun GeneralSettingsTab(repository: SettingsRepository) {
                 }
             )
         )
-        ToggleRow(stringResource(R.string.settings_reset_on_ride_start), settings.resetOnRideStart) {
-            save(settings.copy(resetOnRideStart = it))
+        // Keep this row clear of the back pill on the initial Setup screen.
+        Row(
+            Modifier.fillMaxWidth().padding(start = 52.dp, end = 4.dp)
+                .toggleable(settings.resetOnRideStart, role = Role.Switch) {
+                    save(settings.copy(resetOnRideStart = it))
+                }.heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.settings_reset_on_ride_start),
+                modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ink)
+            Switch(checked = settings.resetOnRideStart, onCheckedChange = null)
         }
 
         Spacer(modifier = Modifier.height(12.dp))

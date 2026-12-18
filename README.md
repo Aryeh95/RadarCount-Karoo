@@ -130,10 +130,10 @@ Older reports omit statistics that were unavailable when the ride was recorded.
 
 | Setup tab | Options |
 |-----------|---------|
-| Units | Karoo profile (default), metric or imperial |
-| Field colours | Match the device (default), light or dark |
+| Units | Profile follows the Karoo profile by default. Choose Metric or Imperial to override it. |
+| Field colours | Device follows the Karoo theme by default. Choose Light or Dark to override it. |
 | Count sensitivity | Strict, Normal (default) or Relaxed: a car counts once it comes within 6, 9 or 12 m of you before it leaves the radar. Normal matches mybiketraffic.com. |
-| Reset count when a ride starts | On by default. Off keeps a running total across rides. |
+| Reset count on ride start | On by default. Off keeps a running total across rides. |
 
 Tap a card on the **Fields** tab to see a live preview of that field, drawn at
 the size it last had on your ride page, together with its settings:
