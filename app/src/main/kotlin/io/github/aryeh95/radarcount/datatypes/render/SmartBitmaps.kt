@@ -43,12 +43,25 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             val titleWidth = text.width(title, FieldFont.LABEL, px)
             val left = ((w - titleWidth - gap - iconSize) / 2).toInt()
             val top = (h * .125f - iconSize / 2f).toInt()
+            car(left, top, iconSize, if (connected) colors.icon else colors.text)
+            put(title, .5f + (iconSize + gap) / (2 * w), .125f, (titleWidth + 5f) / w, px)
+        }
+
+        private fun car(left: Int, top: Int, iconSize: Int, tint: Int) {
             val icon = checkNotNull(context.getDrawable(R.drawable.ic_car)).mutate()
-            icon.setTint(if (connected) colors.icon else colors.text)
+            icon.setTint(tint)
             icon.setBounds(left, top, left + iconSize, top + iconSize)
             icon.draw(canvas)
             ink += Rect(icon.bounds)
-            put(title, .5f + (iconSize + gap) / (2 * w), .125f, (titleWidth + 5f) / w, px)
+        }
+
+        fun compactCount(count: Int, y: Float) {
+            // Keep the digits on the animation pivot and follow their measured left edge.
+            number(count.toString(), .5f, y, .30f, .272f)
+            val digits = ink.last()
+            val side = minOf((size * .25f).toInt(), digits.height() * 5 / 4)
+            val left = digits.left - side - (side * .12f).toInt()
+            car(left, digits.centerY() - side / 2, side, colors.text)
         }
 
         fun number(value: String, x: Float, y: Float, width: Float, scale: Float, color: Int = colors.text) =
@@ -73,7 +86,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val idle = s.stage == Stage.CLEAR || s.stage == Stage.OFFLINE
         if (Part.COUNT in parts) {
             if (idle) number(s.count.toString(), .5f, .53f, .98f, .68f)
-            else number(s.count.toString(), .5f, if (s.stage == Stage.PASSED) .86f else .135f, .30f, .272f)
+            else compactCount(s.count, if (s.stage == Stage.PASSED) .86f else .135f)
         }
         if (idle) {
             if (Part.LABELS in parts) {
