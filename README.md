@@ -66,7 +66,7 @@ Add any of these to a ride page from the Karoo's field picker, under
 |-------|-------|
 | **Radar** | Everything in one field. With the road clear: the pass count, large. With a car on the radar: its speed and distance large, with the count beside them. |
 | **Vehicles** | Cars that have passed you this ride. |
-| **Vehicles per Hour** | Passes per hour of riding, paused time left out. Shows `--` for the first two minutes. |
+| **Vehicles per Hour** | Passes per hour of riding, paused time left out. Shows `--` for the first ten minutes. |
 | **Vehicle Speed** | The nearest car's speed: its road speed, or how fast it is closing on you. |
 | **Vehicle Distance** | How far back the nearest car is. |
 | **Traffic Summary** | Passes in the last five riding minutes, passes per mile or km, and time and distance since the last pass. Density appears after 100 m. |
@@ -79,8 +79,9 @@ offline. Classic and the individual fields show `NO RADAR`.
 
 ### Smart Radar
 
-New installs start with Smart Radar and a five-second speed report. Existing
-saved layouts stay available under **Fields → Radar**. Switch off **Smart radar
+New installs start with Smart Radar, animations and a five-second speed report.
+Upgrades with saved classic settings keep the classic layout. You can change
+layouts under **Fields → Radar**. Switch off **Smart radar
 layout** to use the original controls. Turn off **Animate transitions** to keep
 the same three layouts and swap them instantly.
 
@@ -90,8 +91,10 @@ available. Another confirmed pass replaces the report and restarts its timer.
 The count returns to the center when a vehicle turns away or the report ends.
 Ordinary number changes never animate. The picker cycles through sample data.
 In **Fields → Radar**, tap **Next** to pause and step through the preview.
-With **Show vehicles behind** and **Color by threat** on, the badge is amber at
+The **Show count behind (2+)** badge appears for two or more vehicles.
+With **Color by threat** on, the badge is amber at
 levels 1–2 and red at level 3. Turning color off keeps a monochrome badge.
+The clear-road footer shows `-- / HOUR` until ten minutes of recording time.
 
 ### Speed after a pass
 

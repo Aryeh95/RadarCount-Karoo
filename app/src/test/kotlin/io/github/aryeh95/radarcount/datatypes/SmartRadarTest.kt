@@ -27,6 +27,13 @@ class SmartRadarTest {
         }
     }
 
+    @Test fun rateStartsAtTenMinutesOfRecording() {
+        assertThat(VehiclesPerHourDataType.format(1, 120_000)).isEqualTo("--")
+        assertThat(VehiclesPerHourDataType.format(1, 599_999)).isEqualTo("--")
+        assertThat(VehiclesPerHourDataType.format(1, 600_000)).isEqualTo("6.0")
+        assertThat(SmartRadar.of(clear.copy(rideTimeMs = 0), 0).rate).isEqualTo("--")
+    }
+
     @Test fun threatChangeIsInstantAndRespectsPreferences() {
         val high = FieldDataType.highThreat(approach)
         val alert = SmartRadar.of(high, 0)

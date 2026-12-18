@@ -3,6 +3,18 @@
 Release notes for RadarCount for Karoo. Each GitHub release carries the
 matching section below as its description.
 
+## Unreleased
+
+### Added
+- Smart Radar and **Animate transitions** default to on for new installs and riders without saved layout preferences. Upgrades with saved classic settings keep the classic layout. Under **Fields → Radar**, turn off **Smart radar layout** to use your saved classic layout controls. They have no effect while Smart Radar is on. You can turn off animation separately.
+- **Setup → Data icons** controls field icons. Smart Radar, Vehicle Speed and Vehicle Distance each have a separate **Show units** switch.
+- The Report tab shows ride traffic statistics. Traffic Summary adds a ride field with recent passes, time and distance since the last pass, and traffic density.
+
+### Changed
+- Smart Radar shows the vehicles-behind badge and its threat color only for two or more vehicles behind. The closing-speed caption has more room beside the divider.
+- The hourly rate starts after ten minutes of recording, excluding pauses. Until then, Smart Radar shows `-- / HOUR` and the Vehicles per Hour field and Report show `--`.
+- The FIT field `passing_speedabs` now adds rider speed and closing speed before rounding. This can change a recorded road speed by 1 mph or 1 km/h. This rounding change does not affect vehicle counts on mybiketraffic.com.
+
 ## 0.4.2 — 2026-12-02
 
 Each car is counted once on mybiketraffic.com, a corner counts as one turn,

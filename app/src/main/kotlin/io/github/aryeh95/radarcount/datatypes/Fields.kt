@@ -202,7 +202,7 @@ class VehiclesPerHourDataType(
     companion object {
         const val TYPE_ID = "vehicles-per-hour"
         /** Below this much recording time the rate swings wildly, so show nothing. */
-        private const val MIN_RIDE_MS = 120_000L
+        private const val MIN_RIDE_MS = 600_000L
         private val header = Header(R.string.datatype_rate, R.drawable.ic_car) { it.rateHeader }
 
         internal fun format(passCount: Int, rideTimeMs: Long): String {

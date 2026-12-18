@@ -12,7 +12,7 @@
     <string name="datatype_combo">Radar</string>
     <string name="datatype_combo_desc">Count, approach speed and distance in one field</string>
     <string name="datatype_rate">Vehicles per Hour</string>
-    <string name="datatype_rate_desc">Vehicles passed per hour of ride time</string>
+    <string name="datatype_rate_desc">Passes per hour after 10 minutes of recording</string>
     <string name="combo_count">COUNT</string>
     <string name="combo_dist">DIST</string>
     <string name="combo_speed_rel">REL SPEED</string>
@@ -99,7 +99,7 @@
     <string name="smart_layout">Smart radar layout</string>
     <string name="smart_hint">Turn off Smart radar layout to use your classic settings.</string>
     <string name="animate_radar">Animate transitions</string>
-    <string name="show_behind">Show count behind</string>
+    <string name="show_behind">Show count behind (2+)</string>
     <string name="traffic_colors">Color by threat</string>
     <string name="traffic_summary">Traffic Summary</string>
     <string name="traffic_desc">Passes in five minutes, time and distance since the last pass, and vehicle density</string>

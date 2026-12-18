@@ -115,6 +115,8 @@ class RenderOnDeviceTest {
         return listOf(
             Case("approaching", listOf(threat)),
             Case("clear", listOf(clear)),
+            Case("single-car", listOf(threat.copy(state = RadarStatus.Live(level = 3, vehicles = 1, nearestM = 28)))),
+            Case("early-ride", listOf(clear.copy(rideTimeMs = 120_000))),
             Case("radar-digits", listOf(threat.copy(settings = threat.settings.copy(showRadarUnits = false)))),
             Case("radar-closing", listOf(threat.copy(settings = relative.copy(showRadarUnits = false)))),
             Case("pass-held-radar-digits", listOf(held.copy(settings = hold.copy(showRadarUnits = false)))),
@@ -216,6 +218,10 @@ class RenderOnDeviceTest {
                 val sample = inputs.last()
                 frame.header?.let {
                     check(it.image.glyphs.size == if (sample.settings.showDataIcons) 2 else 1)
+                }
+                if (case.name == "single-car" && type is ComboDataType) {
+                    val hidden = sample.copy(settings = sample.settings.copy(showBehind = false))
+                    check(frame.looksLike(type.renderForTest(context, hidden, size.config))) { "Unexpected single-car badge" }
                 }
                 if (case.name.startsWith("units-off") || case.name == "pass-held-minimal") {
                     val withUnits = sample.copy(settings = sample.settings.copy(showSpeedUnits = true, showDistanceUnits = true))

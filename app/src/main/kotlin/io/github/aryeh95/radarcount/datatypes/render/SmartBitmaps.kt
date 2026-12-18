@@ -96,7 +96,6 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
                 vehicleHeader(s.stage == Stage.CLEAR, s.showIcons)
                 put(when {
                     s.stage == Stage.OFFLINE -> "RADAR OFFLINE"
-                    s.rate == "--" -> "PASSES"
                     else -> "${s.rate} / HOUR"
                 }, .5f, .89f, .96f)
             }
@@ -114,7 +113,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val valueY = if (s.hasCaptions) .735f else .62f
         val scale = if (s.hasCaptions) .47f else .57f
         if (Part.SPEED in parts) {
-            if (s.speedLabel.isNotEmpty()) put(s.speedLabel, .25f, .385f, .48f)
+            if (s.speedLabel.isNotEmpty()) put(s.speedLabel, .25f, .385f, .44f)
             number(s.speed, .25f, valueY, .48f, scale)
         }
         if (Part.RANGE in parts) {
@@ -122,7 +121,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             number(s.distance, .75f, valueY, .48f, scale)
             canvas.drawRect(w / 2f - 1, h * .316f, w / 2f + 1, h * .93f, Paint().apply { color = colors.label })
         }
-        if (Part.LABELS in parts && s.behind > 0) {
+        if (Part.LABELS in parts && s.behind > 1) {
             // Reserve space for the count in the middle even when it reaches four digits.
             val badge = FieldColors.behindBadge(s.threat, colors.text == android.graphics.Color.WHITE)
             val height = minOf(h * .235f, 42f, w * .135f)
