@@ -21,7 +21,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
     private val size = minOf(h.toFloat(), w * .72f)
     private val label = minOf(size * .17f, 30f)
 
-    private inner class Tile {
+    private inner class Tile(private val context: Context) {
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val ink = mutableListOf<Rect>()
@@ -35,21 +35,37 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
                 y * h - (bounds.top + bounds.bottom) / 2f, Paint.Align.CENTER, color)
         }
 
+        fun vehicleHeader(connected: Boolean) {
+            val title = "VEHICLES"
+            val px = minOf(label, w * .96f * label / (text.width(title, FieldFont.LABEL, label) + label * 1.2f))
+            val iconSize = px.toInt().coerceAtLeast(1)
+            val gap = px * .2f
+            val titleWidth = text.width(title, FieldFont.LABEL, px)
+            val left = ((w - titleWidth - gap - iconSize) / 2).toInt()
+            val top = (h * .125f - iconSize / 2f).toInt()
+            val icon = checkNotNull(context.getDrawable(R.drawable.ic_car)).mutate()
+            icon.setTint(if (connected) colors.icon else colors.text)
+            icon.setBounds(left, top, left + iconSize, top + iconSize)
+            icon.draw(canvas)
+            ink += Rect(icon.bounds)
+            put(title, .5f + (iconSize + gap) / (2 * w), .125f, (titleWidth + 5f) / w, px)
+        }
+
         fun number(value: String, x: Float, y: Float, width: Float, scale: Float, color: Int = colors.text) =
             put(value, x, y, width, size * scale, color, FieldFont.VALUE)
 
-        fun frame(context: Context, tint: Int? = null): FieldFrame =
+        fun frame(tint: Int? = null): FieldFrame =
             FieldViews.tile(context, ComboImage(null, FieldImage(bitmap, ink)), tint)
     }
 
-    fun summary(context: Context, cells: List<Pair<String, String>>): FieldFrame = Tile().apply {
+    fun summary(context: Context, cells: List<Pair<String, String>>): FieldFrame = Tile(context).apply {
         cells.forEachIndexed { index, (name, value) ->
             val x = if (index % 2 == 0) .25f else .75f
             val y = if (index < 2) 0f else .5f
             put(name, x, y + .105f, .47f, minOf(27f, size * .135f))
             number(value, x, y + .32f, .46f, .32f)
         }
-    }.frame(context)
+    }.frame()
 
     private enum class Part { COUNT, SPEED, RANGE, LABELS }
 
@@ -61,7 +77,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         }
         if (idle) {
             if (Part.LABELS in parts) {
-                put("VEHICLES", .5f, .125f, .96f)
+                vehicleHeader(s.stage == Stage.CLEAR)
                 put(when {
                     s.stage == Stage.OFFLINE -> "RADAR OFFLINE"
                     s.rate == "--" -> "PASSES"
@@ -102,7 +118,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
     }
 
     fun still(context: Context, s: SmartRadar, debug: Boolean): FieldFrame =
-        Tile().apply { draw(s, Part.entries.toSet()) }.frame(context, if (debug) FieldColors.DEBUG_TINT else null)
+        Tile(context).apply { draw(s, Part.entries.toSet()) }.frame(if (debug) FieldColors.DEBUG_TINT else null)
 
     /** Only state transitions use layered RemoteViews. Ordinary samples send a single bitmap. */
     fun transition(context: Context, s: SmartRadar, old: SmartRadar, enabled: Boolean): RemoteViews? {
@@ -119,7 +135,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val scale = minOf(1.0, kotlin.math.sqrt(200000.0 / (w.toDouble() * h * (if (motion == Motion.PASS) 5 else 3))))
         val views = RemoteViews(context.packageName, layout)
         fun layer(id: Int, flipper: Int, scene: SmartRadar, vararg parts: Part) {
-            val tile = Tile().apply { draw(scene, parts.toSet()) }
+            val tile = Tile(context).apply { draw(scene, parts.toSet()) }
             val bitmap = if (scale == 1.0) tile.bitmap else Bitmap.createScaledBitmap(tile.bitmap,
                 (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), true)
             views.setImageViewBitmap(id, bitmap)
