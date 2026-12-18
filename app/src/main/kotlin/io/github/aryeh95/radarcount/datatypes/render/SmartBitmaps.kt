@@ -1,0 +1,142 @@
+package io.github.aryeh95.radarcount.datatypes.render
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.widget.RemoteViews
+import io.github.aryeh95.radarcount.R
+import io.github.aryeh95.radarcount.datatypes.FieldFont
+import io.github.aryeh95.radarcount.datatypes.Motion
+import io.github.aryeh95.radarcount.datatypes.SmartRadar
+import io.github.aryeh95.radarcount.datatypes.Stage
+import io.hammerhead.karooext.models.ViewConfig
+
+/** All geometry is relative to the reported tile, including the animation pivots. */
+internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.Palette) {
+    private val w = config.viewSize.first.coerceAtLeast(1)
+    private val h = config.viewSize.second.coerceAtLeast(1)
+    private val text = FieldText()
+    private val size = minOf(h.toFloat(), w * .72f)
+    private val label = minOf(size * .17f, 30f)
+
+    private inner class Tile {
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val ink = mutableListOf<Rect>()
+
+        fun put(value: String, x: Float, y: Float, width: Float, px: Float = label,
+                color: Int = colors.label, font: FieldFont = FieldFont.LABEL) {
+            val room = (w * width - 5).coerceAtLeast(1f)
+            val actual = px * minOf(1f, room / text.width(value, font, px).coerceAtLeast(1f))
+            val bounds = text.ink(value, font, actual)
+            ink += text.draw(canvas, value, font, actual, x * w,
+                y * h - (bounds.top + bounds.bottom) / 2f, Paint.Align.CENTER, color)
+        }
+
+        fun number(value: String, x: Float, y: Float, width: Float, scale: Float, color: Int = colors.text) =
+            put(value, x, y, width, size * scale, color, FieldFont.VALUE)
+
+        fun frame(context: Context, tint: Int? = null): FieldFrame =
+            FieldViews.tile(context, ComboImage(null, FieldImage(bitmap, ink)), tint)
+    }
+
+    fun summary(context: Context, cells: List<Pair<String, String>>): FieldFrame = Tile().apply {
+        cells.forEachIndexed { index, (name, value) ->
+            val x = if (index % 2 == 0) .25f else .75f
+            val y = if (index < 2) 0f else .5f
+            put(name, x, y + .105f, .47f, minOf(27f, size * .135f))
+            number(value, x, y + .32f, .46f, .32f)
+        }
+    }.frame(context)
+
+    private enum class Part { COUNT, SPEED, RANGE, LABELS }
+
+    private fun Tile.draw(s: SmartRadar, parts: Set<Part>) {
+        val idle = s.stage == Stage.CLEAR || s.stage == Stage.OFFLINE
+        if (Part.COUNT in parts) {
+            if (idle) number(s.count.toString(), .5f, .53f, .98f, .68f)
+            else number(s.count.toString(), .5f, if (s.stage == Stage.PASSED) .86f else .135f, .42f, .272f)
+        }
+        if (idle) {
+            if (Part.LABELS in parts) {
+                put("VEHICLES", .5f, .125f, .96f)
+                put(when {
+                    s.stage == Stage.OFFLINE -> "RADAR OFFLINE"
+                    s.rate == "--" -> "PASSES"
+                    else -> "${s.rate} / HOUR"
+                }, .5f, .89f, .96f)
+            }
+            return
+        }
+        if (s.stage == Stage.PASSED) {
+            if (Part.LABELS in parts) {
+                put("PASSED  ·  ${s.speedLabel}", .5f, .12f, .97f)
+                put("VEHICLES", .835f, .86f, .305f, label * .84f)
+            }
+            if (Part.SPEED in parts) number(s.speed, .5f, .47f, .95f, .57f, colors.held)
+            return
+        }
+        if (Part.SPEED in parts) {
+            put(s.speedLabel, .25f, .385f, .48f)
+            number(s.speed, .25f, .735f, .48f, .47f)
+        }
+        if (Part.RANGE in parts) {
+            put(s.distanceLabel, .75f, .385f, .48f)
+            number(s.distance, .75f, .735f, .48f, .47f)
+            canvas.drawRect(w / 2f - 1, h * .316f, w / 2f + 1, h * .93f, Paint().apply { color = colors.label })
+        }
+        if (Part.LABELS in parts && s.behind > 0) {
+            val night = colors.text == android.graphics.Color.WHITE
+            val accent = when (s.threat) {
+                0 -> colors.label
+                3 -> if (night) 0xffff8888.toInt() else 0xffac2424.toInt()
+                else -> if (night) 0xffffc25d.toInt() else 0xff995000.toInt()
+            }
+            put("${s.behind} BACK", .848f, .135f, .295f, label, accent)
+        }
+    }
+
+    fun still(context: Context, s: SmartRadar, debug: Boolean): FieldFrame =
+        Tile().apply { draw(s, Part.entries.toSet()) }.frame(context, if (debug) FieldColors.DEBUG_TINT else null)
+
+    /** Only state transitions use layered RemoteViews. Ordinary samples send a single bitmap. */
+    fun transition(context: Context, s: SmartRadar, old: SmartRadar, enabled: Boolean): RemoteViews? {
+        val motion = s.motionFrom(old, enabled)
+        val layout = when (motion) {
+            Motion.APPROACH -> R.layout.radar_enter
+            Motion.CLEAR -> R.layout.radar_exit
+            Motion.PASS -> R.layout.radar_pass
+            Motion.RESUME -> R.layout.radar_resume
+            Motion.EXPIRE -> R.layout.radar_expire
+            Motion.NONE -> return null
+        }
+        // Keep even the five-layer pass frame under a conservative transaction budget.
+        val scale = minOf(1.0, kotlin.math.sqrt(200000.0 / (w.toDouble() * h * (if (motion == Motion.PASS) 5 else 3))))
+        val views = RemoteViews(context.packageName, layout)
+        fun layer(id: Int, flipper: Int, scene: SmartRadar, vararg parts: Part) {
+            val tile = Tile().apply { draw(scene, parts.toSet()) }
+            val bitmap = if (scale == 1.0) tile.bitmap else Bitmap.createScaledBitmap(tile.bitmap,
+                (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), true)
+            views.setImageViewBitmap(id, bitmap)
+            if (flipper != 0) views.setDisplayedChild(flipper, 1)
+        }
+        layer(R.id.new_count, R.id.count_flip, s, Part.COUNT)
+        when (motion) {
+            Motion.APPROACH, Motion.RESUME -> layer(R.id.incoming, R.id.in_flip, s, Part.SPEED, Part.RANGE, Part.LABELS)
+            Motion.CLEAR, Motion.EXPIRE -> {
+                layer(R.id.outgoing, R.id.out_flip, old, Part.SPEED, Part.RANGE, Part.LABELS)
+                layer(R.id.incoming, R.id.in_flip, s, Part.LABELS)
+            }
+            Motion.PASS -> {
+                layer(R.id.old_count, R.id.old_flip, old, Part.COUNT)
+                layer(R.id.outgoing, R.id.out_flip, old, Part.RANGE)
+                layer(R.id.incoming, R.id.in_flip, s, Part.SPEED)
+                layer(R.id.caption, R.id.caption_flip, s, Part.LABELS)
+            }
+            Motion.NONE -> Unit
+        }
+        return views
+    }
+}

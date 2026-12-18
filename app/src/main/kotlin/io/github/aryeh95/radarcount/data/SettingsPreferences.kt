@@ -24,6 +24,10 @@ internal object SettingsPreferences {
     private val KEY_DISTANCE_HEADER = booleanPreferencesKey("distance_header")
     private val KEY_RATE_HEADER = booleanPreferencesKey("rate_header")
     private val KEY_RESET_ON_RIDE_START = booleanPreferencesKey("reset_on_ride_start")
+    private val SMART = booleanPreferencesKey("smart_layout")
+    private val ANIMATE = booleanPreferencesKey("animate_radar")
+    private val BEHIND = booleanPreferencesKey("show_behind")
+    private val COLORS = booleanPreferencesKey("traffic_colors")
     private val KEY_COMBO_IDLE = stringPreferencesKey("combo_idle")
     private val KEY_COMBO_ACTIVE = stringPreferencesKey("combo_active")
     private val KEY_COMBO_BADGE = booleanPreferencesKey("combo_badge")
@@ -55,13 +59,19 @@ internal object SettingsPreferences {
         distanceHeader = p[KEY_DISTANCE_HEADER] ?: true,
         rateHeader = p[KEY_RATE_HEADER] ?: true,
         resetOnRideStart = p[KEY_RESET_ON_RIDE_START] ?: true,
+        // Keep existing riders on their configured layout until they opt in.
+        smartLayout = p[SMART] ?: (p[KEY_COMBO_IDLE] == null && p[KEY_LEGACY_SPEED] == null),
+        animateRadar = p[ANIMATE] ?: true,
+        showBehind = p[BEHIND] ?: true,
+        trafficColors = p[COLORS] ?: true,
         comboIdle = p[KEY_COMBO_IDLE].enumOr(ComboIdleSetting.COUNT),
         comboActive = p[KEY_COMBO_ACTIVE].enumOr(ComboActiveSetting.SPEED_DISTANCE),
         comboBadge = p[KEY_COMBO_BADGE] ?: true,
         comboUnitsInCaptions = p[KEY_COMBO_UNITS_IN_CAPTIONS] ?: true,
         comboCaptions = p[KEY_COMBO_CAPTIONS] ?: true,
         comboHeader = p[KEY_COMBO_HEADER] ?: true,
-        comboPassHold = p[KEY_COMBO_PASS_HOLD].enumOr(PassHoldSetting.OFF),
+        comboPassHold = if (p[KEY_COMBO_PASS_HOLD] == null && p[KEY_COMBO_IDLE] == null) PassHoldSetting.S5
+            else p[KEY_COMBO_PASS_HOLD].enumOr(PassHoldSetting.OFF),
         developerMode = p[KEY_DEVELOPER_MODE] ?: false,
         traceTracks = p[KEY_TRACE_TRACKS] ?: false,
         debugFieldBounds = p[KEY_DEBUG_FIELD_BOUNDS] ?: false,
@@ -94,6 +104,10 @@ internal object SettingsPreferences {
         p[KEY_DISTANCE_HEADER] = settings.distanceHeader
         p[KEY_RATE_HEADER] = settings.rateHeader
         p[KEY_RESET_ON_RIDE_START] = settings.resetOnRideStart
+        p[SMART] = settings.smartLayout
+        p[ANIMATE] = settings.animateRadar
+        p[BEHIND] = settings.showBehind
+        p[COLORS] = settings.trafficColors
         p[KEY_COMBO_IDLE] = settings.comboIdle.name
         p[KEY_COMBO_ACTIVE] = settings.comboActive.name
         p[KEY_COMBO_BADGE] = settings.comboBadge

@@ -9,14 +9,23 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("Settings preferences")
 class SettingsPreferencesTest {
+    @Test fun upgradesKeepClassicAndMotionPreferencesRoundTrip() {
+        val p = mutablePreferencesOf(stringPreferencesKey("combo_idle") to "COUNT")
+        assertThat(SettingsPreferences.read(p).smartLayout).isFalse()
+        assertThat(SettingsPreferences.read(p).comboPassHold).isEqualTo(PassHoldSetting.OFF)
+        val optOut = Settings(animateRadar = false, trafficColors = false, showBehind = false)
+        SettingsPreferences.write(p, optOut)
+        assertThat(SettingsPreferences.read(p)).isEqualTo(optOut)
+    }
+
 
     @Test
-    @DisplayName("nothing stored reads as the defaults: holds off, headers on, no field sizes")
+    @DisplayName("nothing stored reads as the defaults: smart hold on, headers on, no field sizes")
     fun emptyIsDefaults() {
         val s = SettingsPreferences.read(mutablePreferencesOf())
         assertThat(s).isEqualTo(Settings())
         assertThat(s.speedPassHold).isEqualTo(PassHoldSetting.OFF)
-        assertThat(s.comboPassHold).isEqualTo(PassHoldSetting.OFF)
+        assertThat(s.comboPassHold).isEqualTo(PassHoldSetting.S5)
         assertThat(listOf(s.countHeader, s.speedHeader, s.distanceHeader, s.rateHeader)).containsExactly(true, true, true, true)
         assertThat(s.fieldSizes).isEmpty()
     }

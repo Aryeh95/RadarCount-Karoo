@@ -101,8 +101,8 @@ class RenderOnDeviceTest {
     private fun cases(): List<Case> {
         val threat = FieldDataType.PREVIEW_INPUT
         val clear = threat.copy(state = RadarStatus.Live.CLEAR, closingSpeedMps = null)
-        val all = threat.settings.copy(comboIdle = ComboIdleSetting.ALL, comboActive = ComboActiveSetting.ALL)
-        val bare = threat.settings.copy(comboHeader = false, comboCaptions = false)
+        val all = threat.settings.copy(smartLayout = false, comboIdle = ComboIdleSetting.ALL, comboActive = ComboActiveSetting.ALL)
+        val bare = threat.settings.copy(smartLayout = false, comboHeader = false, comboCaptions = false)
         val glued = threat.settings.copy(comboUnitsInCaptions = false)
         val relative = threat.settings.copy(speedMode = SpeedSetting.RELATIVE, comboSpeedMode = SpeedSetting.RELATIVE)
         // A car that closed at 20 m/s on a rider doing 7 m/s, held for 10 s in both fields. Its time
@@ -163,6 +163,7 @@ class RenderOnDeviceTest {
             ApproachSpeedDataType(extension),
             ClosestDistanceDataType(extension),
             VehiclesPerHourDataType(extension),
+            io.github.aryeh95.radarcount.datatypes.TrafficSummary(extension),
         )
 
     @Test

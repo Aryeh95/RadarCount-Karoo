@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import java.util.Locale
+import io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import io.github.aryeh95.radarcount.data.LastRide
@@ -70,17 +73,17 @@ fun StatusTab(extension: RadarCountExtension?, onResetCount: () -> Unit) {
         val current = feed?.stats?.collectAsState()?.value
         val live = current != null && current.elapsedMs > 0
         val context = LocalContext.current
-        val summary = if (live) current else androidx.compose.runtime.remember(live) { LastRide.load(context) }
+        val summary = if (live) current else remember(live) { LastRide.load(context) }
         summary?.let { ride ->
             Text(if (live) "THIS RIDE" else "LAST SESSION", color = KarooSlate, fontWeight = FontWeight.Bold)
-            val distance = ride.distanceM?.let { String.format(java.util.Locale.US, "%.1f %s",
+            val distance = ride.distanceM?.let { String.format(Locale.US, "%.1f %s",
                 it / if (imperial) 1609.344 else 1000.0, if (imperial) "mi" else "km") }
             val seconds = ride.elapsedMs / 1000
-            val duration = String.format(java.util.Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+            val duration = String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
             Text(listOfNotNull(distance, duration).joinToString("  ·  "), color = Ink)
             Text("${ride.count} vehicles", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            val rate = io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType.format(ride.count, ride.elapsedMs)
-            val density = ride.density(imperial)?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "--"
+            val rate = VehiclesPerHourDataType.format(ride.count, ride.elapsedMs)
+            val density = ride.density(imperial)?.let { String.format(Locale.US, "%.1f", it) } ?: "--"
             Text("$rate / hour   ·   $density / ${if (imperial) "mi" else "km"}", color = Ink)
             if (live) Text("${ride.lastFive} in the last 5 min", color = Ink)
             if (ride.averageMps != null && ride.maximumMps != null) {

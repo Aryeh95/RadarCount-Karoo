@@ -44,10 +44,10 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_speed">Speed shown</string>
-    <string name="settings_speed_relative">Relative to you</string>
-    <string name="settings_speed_absolute">Absolute</string>
-    <string name="settings_speed_hint">Absolute is the vehicle\'s road speed: how fast it is closing on you plus your own speed. Relative is how fast it is closing on you; the header then reads VEHICLE REL SPEED.</string>
-    <string name="settings_combo_speed_hint">Absolute is the vehicle\'s road speed: how fast it is closing on you plus your own speed. Relative is how fast it is closing on you.</string>
+    <string name="settings_speed_relative">Closing speed</string>
+    <string name="settings_speed_absolute">Vehicle speed</string>
+    <string name="settings_speed_hint">Vehicle speed includes your own speed. Closing speed shows how fast the gap is shrinking.</string>
+    <string name="settings_combo_speed_hint">Vehicle speed includes your own speed. Closing speed shows how fast the gap is shrinking.</string>
     <string name="settings_pass_hold">Show speed after a pass</string>
     <string name="settings_pass_hold_off">Off</string>
     <string name="settings_pass_hold_3">3 s</string>
@@ -67,10 +67,10 @@
     <string name="settings_reset_on_ride_start">Reset count when a ride starts</string>
     <string name="tab_status">Status</string>
     <string name="tab_settings">Setup</string>
-    <string name="tab_radar_field">Field</string>
+    <string name="tab_radar_field">Fields</string>
     <string name="tab_developer">Dev</string>
     <string name="settings_radar_field_hint">The Radar field changes layout when a vehicle is on the radar. Choose what each state shows.</string>
-    <string name="settings_fields_hint">Tap a field to see it as it looks on your ride pages, drawn at the size it last had there, and change its settings.</string>
+    <string name="settings_fields_hint">Tap a field to preview it at its last ride size and change its settings.</string>
     <string name="settings_combo_idle">No vehicle on radar</string>
     <string name="settings_combo_idle_count">Count only</string>
     <string name="settings_combo_active">Vehicle on radar</string>
@@ -93,4 +93,13 @@
     <string name="settings_trace_tracks">Record track trace</string>
     <string name="settings_trace_tracks_hint">Writes one line per radar track decision to a file during rides, for diagnosing counts. Files are in the app\'s private storage under tracks/.</string>
     <string name="settings_developer_hide">Hide developer settings</string>
+    <string name="smart_layout">Smart radar layout</string>
+    <string name="smart_hint">The count moves up when a vehicle approaches. Turn this off to use your classic layout.</string>
+    <string name="animate_radar">Animate transitions</string>
+    <string name="show_behind">Show vehicles behind</string>
+    <string name="traffic_colors">Color vehicles behind by threat</string>
+    <string name="traffic_summary">Traffic Summary</string>
+    <string name="traffic_desc">Passes in five minutes, time and distance since the last pass, and vehicle density</string>
+    <string name="pause_preview">Pause preview</string>
+    <string name="play_preview">Play preview</string>
 </resources>

@@ -41,4 +41,10 @@
         graphical="true"
         icon="@drawable/ic_car" />
 
+    <DataType
+        typeId="traffic-summary"
+        description="@string/traffic_desc"
+        displayName="@string/traffic_summary"
+        graphical="true"
+        icon="@drawable/ic_car" />
 </ExtensionInfo>

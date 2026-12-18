@@ -7,6 +7,7 @@ import io.github.aryeh95.radarcount.data.PassHoldSetting
 import io.github.aryeh95.radarcount.data.Settings
 import io.github.aryeh95.radarcount.datatypes.render.FieldColors
 import io.github.aryeh95.radarcount.datatypes.render.FieldFrame
+import io.github.aryeh95.radarcount.datatypes.render.SmartBitmaps
 import io.github.aryeh95.radarcount.engine.Clock
 import io.github.aryeh95.radarcount.engine.RideStats
 import io.github.aryeh95.radarcount.engine.RadarStatus
@@ -84,9 +85,9 @@ abstract class FieldDataType(
         fun previewStates(hold: PassHoldSetting, seq: Int, nowMs: Long): List<RenderInput> {
             val clear = PREVIEW_INPUT.copy(state = RadarStatus.Live.CLEAR, closingSpeedMps = null)
             return buildList {
-                add(PREVIEW_INPUT)
                 add(clear)
-                if (hold != PassHoldSetting.OFF) add(clear.copy(lastPass = previewPass(seq, nowMs)))
+                add(PREVIEW_INPUT)
+                if (hold != PassHoldSetting.OFF) add(clear.copy(passCount = clear.passCount + 1, lastPass = previewPass(seq, nowMs)))
             }
         }
 
@@ -106,7 +107,8 @@ abstract class FieldDataType(
         val rideTimeMs: Long,
         /** The last pass and its speed, for the fields that hold it after a pass (see [PassHold]). */
         val lastPass: TargetTracker.Pass? = null,
-        val stats: RideStats = RideStats()
+        val stats: RideStats = RideStats(),
+        val pendingClose: Boolean = false
     ) {
         val connected: Boolean
             get() = state is RadarStatus.Live
@@ -147,7 +149,8 @@ abstract class FieldDataType(
         return combine(feed.display, service.riderSpeedMps, service.imperialUnits, service.settings, feed.stats) {
             display, rider, imperial, settings, stats ->
             RenderInput(display.status, display.count, display.closing, rider, imperial, settings,
-                stats.elapsedMs, display.pass, stats)
+                stats.elapsedMs, if (this is ComboDataType && settings.smartLayout) display.report else display.pass,
+                stats, display.pendingClose)
         }.distinctUntilChanged()
     }
 
@@ -194,8 +197,11 @@ abstract class FieldDataType(
             val states = previewStates(hold, ++passSeq, Clock.nowMs())
             val i = step % states.size
             Log.d(TAG, "$dataTypeId: preview ${i + 1}/${states.size}, pass hold $hold")
-            sender.send(states[i].copy(settings = settings, useImperial = service.imperialUnits.value))
-            step = (i + 1) % states.size
+            val sample = states[i]
+            val count = if (this is ComboDataType && settings.smartLayout)
+                sample.passCount + (step / states.size) % 50 else sample.passCount
+            sender.send(sample.copy(passCount = count, settings = settings, useImperial = service.imperialUnits.value))
+            step++
             delay(PREVIEW_CYCLE_MS)
         }
     }
@@ -230,19 +236,48 @@ abstract class FieldDataType(
         private var onScreen: FieldFrame? = null
         private var onScreenKey: Any? = null
         private var sentAtMs = 0L
+        private var previous: SmartRadar? = null
+        private var clearSince: Long? = null
+        // Replace the transient hierarchy at the next permitted tick. A host that
+        // caches RemoteViews for a hidden page then restores a still, not an animation.
+        private var settle = false
 
         fun send(input: RenderInput) {
             try {
-                val key = key(context, input, config)
-                if (key == onScreenKey) return
                 val now = Clock.nowMs()
+                val scene = if (this@FieldDataType is ComboDataType && input.settings.smartLayout)
+                    SmartRadar.of(input, now) else null
+                // Bridge one empty packet while the tracker resolves the pass. A live
+                // follower or a lost connection always takes precedence.
+                if (!config.preview && scene?.stage == Stage.CLEAR && previous?.stage == Stage.APPROACH &&
+                    previous?.count == scene.count && input.pendingClose) {
+                    if (clearSince == null) clearSince = now
+                    if (now - requireNotNull(clearSince) < 900) return
+                }
+                clearSince = null
+                val key = if (scene == null) key(context, input, config)
+                    else listOf(scene, input.settings, FieldColors.systemNight(context))
+                if (key == onScreenKey && !settle) return
                 if (now - sentAtMs < MIN_SEND_GAP_MS) return
-                val next = frame(context, input, config)
-                if (!next.looksLike(onScreen)) {
-                    emitter.updateView(next.views)
+                if (settle && key == onScreenKey) {
+                    emitter.updateView(requireNotNull(onScreen).views)
+                    settle = false
+                    sentAtMs = now
+                    return
+                }
+                val renderer = scene?.let { SmartBitmaps(config, FieldColors.palette(context, input.settings.theme)) }
+                val next = if (scene != null && renderer != null) renderer.still(context, scene, input.settings.debugFieldBounds)
+                    else frame(context, input, config)
+                if (settle || !next.looksLike(onScreen)) {
+                    val old = previous
+                    val animated = if (scene != null && old != null && !input.settings.debugFieldBounds)
+                        renderer?.transition(context, scene, old, input.settings.animateRadar) else null
+                    emitter.updateView(animated ?: next.views)
+                    settle = animated != null
                     sentAtMs = now
                     onScreen = next
                 }
+                previous = scene
                 onScreenKey = key
             } catch (t: Throwable) {
                 Log.w(TAG, "$dataTypeId: frame not drawn: $t")

@@ -9,6 +9,7 @@ import io.github.aryeh95.radarcount.data.UnitsSetting
 import io.github.aryeh95.radarcount.datatypes.ApproachSpeedDataType
 import io.github.aryeh95.radarcount.datatypes.ClosestDistanceDataType
 import io.github.aryeh95.radarcount.datatypes.ComboDataType
+import io.github.aryeh95.radarcount.datatypes.TrafficSummary
 import io.github.aryeh95.radarcount.datatypes.VehicleCountDataType
 import io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType
 import io.github.aryeh95.radarcount.engine.Clock
@@ -544,7 +545,8 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
             VehicleCountDataType(this),
             ApproachSpeedDataType(this),
             ClosestDistanceDataType(this),
-            VehiclesPerHourDataType(this)
+            VehiclesPerHourDataType(this),
+            TrafficSummary(this)
         )
     }
 }

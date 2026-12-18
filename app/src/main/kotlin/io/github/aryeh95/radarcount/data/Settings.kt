@@ -51,7 +51,12 @@ data class Settings(
     val rateHeader: Boolean = true,
     /** Reset the ride count when a ride starts recording. */
     val resetOnRideStart: Boolean = true,
-    /** Radar combo field layout while nothing is on the radar. */
+    /** The smart layout and its optional motion and traffic indicator. */
+    val smartLayout: Boolean = true,
+    val animateRadar: Boolean = true,
+    val showBehind: Boolean = true,
+    val trafficColors: Boolean = true,
+    /** Classic layout while nothing is on the radar. */
     val comboIdle: ComboIdleSetting = ComboIdleSetting.COUNT,
     /** Radar combo field layout while a vehicle is on the radar. */
     val comboActive: ComboActiveSetting = ComboActiveSetting.SPEED_DISTANCE,
@@ -64,7 +69,7 @@ data class Settings(
     /** Draw the RADAR header strip in the combo field. Off gives the numbers the whole tile. */
     val comboHeader: Boolean = true,
     /** How long the Radar combo field keeps a passed car's speed. */
-    val comboPassHold: PassHoldSetting = PassHoldSetting.OFF,
+    val comboPassHold: PassHoldSetting = PassHoldSetting.S5,
     /** Which speed the Radar field shows. */
     val comboSpeedMode: SpeedSetting = SpeedSetting.ABSOLUTE,
     /** Developer section shown in Settings; unlocked with five taps on the version line. */

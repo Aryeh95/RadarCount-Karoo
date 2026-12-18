@@ -1,0 +1,24 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ViewFlipper android:id="@+id/out_flip"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:inAnimation="@anim/radar_sink"
+        android:autoStart="false" android:animateFirstView="true">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/outgoing" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    </ViewFlipper>
+    <ViewFlipper android:id="@+id/count_flip"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:inAnimation="@anim/radar_grow"
+        android:autoStart="false" android:animateFirstView="true">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/new_count" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    </ViewFlipper>
+    <ViewFlipper android:id="@+id/in_flip"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:inAnimation="@anim/radar_appear"
+        android:autoStart="false" android:animateFirstView="true">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/incoming" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    </ViewFlipper>
+</FrameLayout>

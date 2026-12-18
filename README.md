@@ -69,12 +69,27 @@ Add any of these to a ride page from the Karoo's field picker, under
 | **Vehicles per Hour** | Passes per hour of riding, paused time left out. Shows `--` for the first two minutes. |
 | **Vehicle Speed** | The nearest car's speed: its road speed, or how fast it is closing on you. |
 | **Vehicle Distance** | How far back the nearest car is. |
+| **Traffic Summary** | Passes in the last five riding minutes, passes per mile or km, and time and distance since the last pass. Density appears after 100 m. |
 
 The fields are drawn to look like the Karoo's own, in its font and sizes, and
 follow the field alignment and the device's light or dark theme. Long names
-stay on one line, and digits shrink to fit narrow fields. Every field shows
-`NO RADAR` in grey while no radar is connected, so that is never confused with
-an empty road.
+stay on one line, and digits shrink to fit narrow fields. Smart Radar keeps the count visible with
+`RADAR OFFLINE` on disconnect. Traffic Summary marks its five-minute window
+offline. Classic and the individual fields show `NO RADAR`.
+
+### Smart Radar
+
+New installs start with Smart Radar and a five-second speed report. Existing
+saved layouts stay available under **Fields → Radar**. Switch off **Smart radar
+layout** to use the original controls. Turn off **Animate transitions** to keep
+the same three layouts and swap them instantly.
+
+The count moves up when a car appears. A confirmed pass with a measured speed
+shows a grey report. A new target interrupts it, even before a speed is
+available. Another confirmed pass replaces the report and restarts its timer.
+The count returns to the center when a vehicle turns away or the report ends.
+Ordinary number changes never animate. The picker cycles through sample data.
+The in-app preview can be paused.
 
 ### Speed after a pass
 
@@ -89,8 +104,11 @@ estimates it from how fast the distance shrinks.
 ## Settings
 
 Open the RadarCount app on the Karoo. **Status** shows the radar's state and
-the ride's count, with a reset button; **Setup** has the app-wide settings;
-**Field** has a card per data field.
+the count, with a reset button. It shows recording statistics during a ride
+and stores the latest session locally when recording ends. This can include
+a discarded ride. The speed average and maximum use only passes with a measured
+speed. **Setup** has the app-wide settings. **Fields** has a card per data field.
+Ride statistics always start from zero even if you keep a running count.
 
 <p align="center">
   <img src="store/screenshot-settings-fields.png" width="250" alt="The Field tab, with a card per data field">
@@ -105,7 +123,7 @@ the ride's count, with a reset button; **Setup** has the app-wide settings;
 | Count sensitivity | Strict, Normal (default) or Relaxed: a car counts once it comes within 6, 9 or 12 m of you before it leaves the radar. Normal matches mybiketraffic.com. |
 | Reset count when a ride starts | On by default. Off keeps a running total across rides. |
 
-Tap a card on the **Field** tab to see a live preview of that field, drawn at
+Tap a card on the **Fields** tab to see a live preview of that field, drawn at
 the size it last had on your ride page, together with its settings:
 
 | Field | Settings |

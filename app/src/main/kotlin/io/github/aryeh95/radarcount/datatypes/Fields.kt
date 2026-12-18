@@ -12,6 +12,7 @@ import io.github.aryeh95.radarcount.datatypes.render.FieldFrame
 import io.github.aryeh95.radarcount.datatypes.render.FieldHeader
 import io.github.aryeh95.radarcount.datatypes.render.FieldImage
 import io.github.aryeh95.radarcount.datatypes.render.FieldViews
+import io.github.aryeh95.radarcount.datatypes.render.SmartBitmaps
 import io.github.aryeh95.radarcount.engine.Clock
 import io.github.aryeh95.radarcount.engine.TargetTracker
 import io.github.aryeh95.radarcount.engine.Units
@@ -128,6 +129,9 @@ class VehicleCountDataType(
         }
     }
 
+    override fun key(context: Context, input: RenderInput, config: ViewConfig): Any =
+        listOf(input.connected, input.passCount, input.settings, FieldColors.systemNight(context))
+
     override fun frame(context: Context, input: RenderInput, config: ViewConfig): FieldFrame =
         render(context, input, config, density)
 }
@@ -183,8 +187,11 @@ class ApproachSpeedDataType(
         render(context, input, config, density, Clock.nowMs())
 
     /** The held pass too: its end changes nothing in [input], so the frame would not be redrawn. */
-    override fun key(context: Context, input: RenderInput, config: ViewConfig): Any =
-        listOf(super.key(context, input, config), held(input, Clock.nowMs())?.seq)
+    override fun key(context: Context, input: RenderInput, config: ViewConfig): Any {
+        val speed = derive(input, input.settings.speedMode)
+        return listOf(input.connected, input.settings, input.useImperial, speed.tracked, speed.shownSpeed,
+            held(input, Clock.nowMs())?.seq, FieldColors.systemNight(context))
+    }
 }
 
 /** Vehicles passed per hour of recording time. */
@@ -237,6 +244,9 @@ class ClosestDistanceDataType(
         }
     }
 
+    override fun key(context: Context, input: RenderInput, config: ViewConfig): Any =
+        listOf(input.connected, derive(input).distance, input.settings, FieldColors.systemNight(context))
+
     override fun frame(context: Context, input: RenderInput, config: ViewConfig): FieldFrame =
         render(context, input, config, density)
 }
@@ -274,6 +284,11 @@ class ComboDataType(
             context: Context, input: RenderInput, config: ViewConfig, density: Float, active: Boolean,
             held: TargetTracker.Pass? = null
         ): FieldFrame {
+            if (input.settings.smartLayout) {
+                val scene = SmartRadar.scene(input, held)
+                return SmartBitmaps(config, FieldColors.palette(context, input.settings.theme))
+                    .still(context, scene, input.settings.debugFieldBounds)
+            }
             if (!input.connected) return noRadarFrame(context, config, density, input.settings)
             val d = derive(input, input.settings.comboSpeedMode)
             val live = if (d.tracked) d.shownSpeed else null
@@ -338,6 +353,7 @@ fun renderField(typeId: String, context: Context, input: FieldDataType.RenderInp
         VehicleCountDataType.TYPE_ID -> VehicleCountDataType.render(context, input, config, density)
         ApproachSpeedDataType.TYPE_ID -> ApproachSpeedDataType.render(context, input, config, density, nowMs)
         ClosestDistanceDataType.TYPE_ID -> ClosestDistanceDataType.render(context, input, config, density)
+        TrafficSummary.TYPE_ID -> TrafficSummary.render(context, input, config)
         VehiclesPerHourDataType.TYPE_ID -> VehiclesPerHourDataType.render(context, input, config, density)
         else -> null
     }

@@ -1,5 +1,10 @@
 package io.github.aryeh95.radarcount.ui.screens
 
+import android.widget.FrameLayout
+import androidx.compose.ui.viewinterop.AndroidView
+import io.github.aryeh95.radarcount.datatypes.SmartRadar
+import io.github.aryeh95.radarcount.datatypes.render.SmartBitmaps
+import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -80,6 +85,7 @@ import io.github.aryeh95.radarcount.data.UnitsSetting
 import io.github.aryeh95.radarcount.datatypes.ApproachSpeedDataType
 import io.github.aryeh95.radarcount.datatypes.ClosestDistanceDataType
 import io.github.aryeh95.radarcount.datatypes.ComboDataType
+import io.github.aryeh95.radarcount.datatypes.TrafficSummary
 import io.github.aryeh95.radarcount.datatypes.FieldDataType
 import io.github.aryeh95.radarcount.datatypes.VehicleCountDataType
 import io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType
@@ -199,14 +205,19 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
 
     val approaching = FieldDataType.PREVIEW_INPUT.copy(settings = settings, useImperial = imperial)
     val clear = approaching.copy(state = RadarStatus.Live.CLEAR, closingSpeedMps = null)
-    val passed = clear.copy(lastPass = PREVIEW_PASS)
+    val passed = clear.copy(passCount = clear.passCount + 1, lastPass = PREVIEW_PASS)
 
     TabColumn {
         Hint(stringResource(R.string.settings_fields_hint))
 
         FieldCard(R.string.datatype_combo, R.string.datatype_combo_desc, R.drawable.ic_radar, open == ComboDataType.TYPE_ID, { toggle(ComboDataType.TYPE_ID) }) {
-            Hint(stringResource(R.string.settings_radar_field_hint))
-            FieldPreviews(
+            ToggleRow(stringResource(R.string.smart_layout), settings.smartLayout) {
+                save(settings.copy(smartLayout = it))
+            }
+            Hint(stringResource(if (settings.smartLayout) R.string.smart_hint else R.string.settings_radar_field_hint))
+            if (settings.smartLayout) {
+                RadarPreview(config(ComboDataType.TYPE_ID), clear, approaching, passed)
+            } else FieldPreviews(
                 ComboDataType.TYPE_ID, config(ComboDataType.TYPE_ID), settings,
                 buildList {
                     add(R.string.settings_preview_idle to clear)
@@ -216,30 +227,38 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             )
             SpeedModeDropdown(settings.comboSpeedMode) { save(settings.copy(comboSpeedMode = it)) }
             Hint(stringResource(R.string.settings_combo_speed_hint))
-            EnumDropdown(
-                title = stringResource(R.string.settings_combo_idle),
-                current = settings.comboIdle,
-                labels = listOf(stringResource(R.string.settings_combo_idle_count), stringResource(R.string.settings_combo_all))
-            ) { save(settings.copy(comboIdle = it)) }
-            EnumDropdown(
-                title = stringResource(R.string.settings_combo_active),
-                current = settings.comboActive,
-                labels = listOf(stringResource(R.string.settings_combo_active_speed_distance), stringResource(R.string.settings_combo_all))
-            ) { save(settings.copy(comboActive = it)) }
-            if (settings.comboActive == ComboActiveSetting.SPEED_DISTANCE) {
-                ToggleRow(stringResource(R.string.settings_combo_badge), settings.comboBadge) {
-                    save(settings.copy(comboBadge = it))
+            if (settings.smartLayout) {
+                ToggleRow(stringResource(R.string.animate_radar), settings.animateRadar) { save(settings.copy(animateRadar = it)) }
+                ToggleRow(stringResource(R.string.show_behind), settings.showBehind) { save(settings.copy(showBehind = it)) }
+                if (settings.showBehind) {
+                    ToggleRow(stringResource(R.string.traffic_colors), settings.trafficColors) { save(settings.copy(trafficColors = it)) }
                 }
-            }
-            ToggleRow(stringResource(R.string.settings_combo_header), settings.comboHeader) {
-                save(settings.copy(comboHeader = it))
-            }
-            ToggleRow(stringResource(R.string.settings_combo_captions), settings.comboCaptions) {
-                save(settings.copy(comboCaptions = it))
-            }
-            Hint(stringResource(R.string.settings_combo_captions_hint))
-            ToggleRow(stringResource(R.string.settings_combo_units_in_captions), settings.comboUnitsInCaptions) {
-                save(settings.copy(comboUnitsInCaptions = it))
+            } else {
+                EnumDropdown(
+                    title = stringResource(R.string.settings_combo_idle),
+                    current = settings.comboIdle,
+                    labels = listOf(stringResource(R.string.settings_combo_idle_count), stringResource(R.string.settings_combo_all))
+                ) { save(settings.copy(comboIdle = it)) }
+                EnumDropdown(
+                    title = stringResource(R.string.settings_combo_active),
+                    current = settings.comboActive,
+                    labels = listOf(stringResource(R.string.settings_combo_active_speed_distance), stringResource(R.string.settings_combo_all))
+                ) { save(settings.copy(comboActive = it)) }
+                if (settings.comboActive == ComboActiveSetting.SPEED_DISTANCE) {
+                    ToggleRow(stringResource(R.string.settings_combo_badge), settings.comboBadge) {
+                        save(settings.copy(comboBadge = it))
+                    }
+                }
+                ToggleRow(stringResource(R.string.settings_combo_header), settings.comboHeader) {
+                    save(settings.copy(comboHeader = it))
+                }
+                ToggleRow(stringResource(R.string.settings_combo_captions), settings.comboCaptions) {
+                    save(settings.copy(comboCaptions = it))
+                }
+                Hint(stringResource(R.string.settings_combo_captions_hint))
+                ToggleRow(stringResource(R.string.settings_combo_units_in_captions), settings.comboUnitsInCaptions) {
+                    save(settings.copy(comboUnitsInCaptions = it))
+                }
             }
             PassHoldDropdown(settings.comboPassHold) { save(settings.copy(comboPassHold = it)) }
         }
@@ -266,9 +285,60 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             HeaderToggle(settings.distanceHeader) { save(settings.copy(distanceHeader = it)) }
         }
 
+        FieldCard(R.string.traffic_summary, R.string.traffic_desc, R.drawable.ic_car, open == TrafficSummary.TYPE_ID, { toggle(TrafficSummary.TYPE_ID) }) {
+            FieldPreviews(TrafficSummary.TYPE_ID, config(TrafficSummary.TYPE_ID), settings, listOf(null to approaching))
+        }
+
         FieldCard(R.string.datatype_rate, R.string.datatype_rate_desc, R.drawable.ic_car, open == VehiclesPerHourDataType.TYPE_ID, { toggle(VehiclesPerHourDataType.TYPE_ID) }) {
             FieldPreviews(VehiclesPerHourDataType.TYPE_ID, config(VehiclesPerHourDataType.TYPE_ID), settings, listOf(null to approaching))
             HeaderToggle(settings.rateHeader) { save(settings.copy(rateHeader = it)) }
+        }
+    }
+}
+
+/** Apply the very same RemoteViews as the ride host. Each scene is a fresh inflation. */
+@Composable
+private fun RadarPreview(
+    config: ViewConfig?,
+    clear: FieldDataType.RenderInput,
+    approaching: FieldDataType.RenderInput,
+    passed: FieldDataType.RenderInput
+) {
+    val settings = clear.settings
+    val density = LocalDensity.current
+    val dark = FieldColors.night(settings.theme, isSystemInDarkTheme())
+    val cfg = config ?: ViewConfig(gridSize = 30 to 12,
+        viewSize = (density.density * 127).toInt() to (density.density * 67).toInt(), textSize = 46)
+    val (w, h) = cfg.viewSize
+    val context = LocalContext.current
+    val host = remember(context) { FrameLayout(context) }
+    var playing by remember { mutableStateOf(true) }
+    var index by remember(settings.comboPassHold) { mutableIntStateOf(0) }
+    val hold = settings.comboPassHold.seconds
+    val frames = if (hold > 0) listOf(clear, approaching, passed) else listOf(clear, approaching)
+    LaunchedEffect(playing, cfg, dark, clear, approaching, passed) {
+        val renderer = SmartBitmaps(cfg, FieldColors.palette(dark))
+        var old: SmartRadar? = null
+        while (true) {
+            val input = frames[index % frames.size]
+            val current = SmartRadar.of(input.copy(passCount = input.passCount + index / frames.size), PREVIEW_NOW_MS)
+            val views = old?.let { renderer.transition(context, current, it, settings.animateRadar) }
+            val next = (views ?: renderer.still(context, current, settings.debugFieldBounds).views).apply(context, host)
+            host.removeAllViews()
+            host.addView(next)
+            old = current
+            if (!playing) break
+            delay(if (input === passed) hold * 1000L else 2300L)
+            index++
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        AndroidView(factory = { host }, modifier = Modifier.widthIn(max = with(density) { w.toDp() })
+            .fillMaxWidth().aspectRatio(w.toFloat() / h).clip(RoundedCornerShape(6.dp))
+            .background(if (dark) Color.Black else Color.White)
+            .border(1.dp, Color(0xFFBBBBBB), RoundedCornerShape(6.dp)))
+        TextButton(onClick = { playing = !playing }) {
+            Text(stringResource(if (playing) R.string.pause_preview else R.string.play_preview))
         }
     }
 }
@@ -422,7 +492,7 @@ private fun FieldPreview(typeId: String, input: FieldDataType.RenderInput, dark:
 
 private val FIELD_TYPE_IDS = listOf(
     ComboDataType.TYPE_ID, VehicleCountDataType.TYPE_ID, ApproachSpeedDataType.TYPE_ID,
-    ClosestDistanceDataType.TYPE_ID, VehiclesPerHourDataType.TYPE_ID
+    ClosestDistanceDataType.TYPE_ID, VehiclesPerHourDataType.TYPE_ID, TrafficSummary.TYPE_ID
 )
 
 /** Developer diagnostics; the tab appears once unlocked from the version line. */

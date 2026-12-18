@@ -62,7 +62,7 @@ class PassHoldTest {
     }
 
     @Test
-    @DisplayName("imperial rounds each part as the live value does")
+    @DisplayName("imperial rounds once after adding the rider speed")
     fun imperialRounding() {
         val p = pass.copy(closingMps = 13.4, riderMps = 6.9)
         val rel = FitRecordWriter.toUserSpeedUnits(13.4, true)
@@ -71,6 +71,7 @@ class PassHoldTest {
         assertThat(PassHold.shownSpeed(p, imperial = true, absolute = true)).isEqualTo(rel + rider)
         assertThat(rel).isEqualTo(30)
         assertThat(rider).isEqualTo(15)
+        assertThat(PassHold.shownSpeed(p.copy(closingMps = 5.4, riderMps = 3.4), false, true)).isEqualTo(32)
     }
 
     private val clear = FieldDataType.PREVIEW_INPUT.copy(state = RadarStatus.Live.CLEAR, closingSpeedMps = null, lastPass = pass)
@@ -78,7 +79,7 @@ class PassHoldTest {
     @Test
     @DisplayName("the Vehicle Speed field's held pass, part of its redraw key, ends with the hold")
     fun speedKeyChangesAtExpiry() {
-        val input = clear.copy(settings = Settings(speedPassHold = PassHoldSetting.S5))
+        val input = clear.copy(settings = Settings(speedPassHold = PassHoldSetting.S5, comboPassHold = PassHoldSetting.OFF))
         assertThat(ApproachSpeedDataType.held(input, at + 4_000)?.seq).isEqualTo(3)
         assertThat(ApproachSpeedDataType.held(input, at + 5_000)?.seq).isNull()
         // Its own setting only: the Radar field's is off.

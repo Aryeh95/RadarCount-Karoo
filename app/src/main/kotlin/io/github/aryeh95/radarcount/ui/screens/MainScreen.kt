@@ -37,8 +37,8 @@ fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, 
     var tab by remember { mutableIntStateOf(0) }
     val titles = buildList {
         add(stringResource(R.string.tab_status))
-        add(stringResource(R.string.tab_settings))
         add(stringResource(R.string.tab_radar_field))
+        add(stringResource(R.string.tab_settings))
         if (settings.developerMode) add(stringResource(R.string.tab_developer))
     }
     if (tab >= titles.size) tab = 0
@@ -62,8 +62,8 @@ fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, 
             }
             when (tab) {
                 0 -> StatusTab(extension, onResetCount = { extension?.radarFeed?.resetPassCounts() })
-                1 -> GeneralSettingsTab(repository)
-                2 -> FieldsTab(repository, extension)
+                1 -> FieldsTab(repository, extension)
+                2 -> GeneralSettingsTab(repository)
                 3 -> DeveloperTab(repository, extension)
             }
         }
