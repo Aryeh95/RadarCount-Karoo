@@ -3,7 +3,6 @@ package io.github.aryeh95.radarcount
 import io.github.aryeh95.radarcount.engine.RadarStatus
 import io.github.aryeh95.radarcount.data.FieldSizes
 import fi.nikosavola.karooext.testing.FakeKarooSystem
-import fi.nikosavola.karooext.testing.SensorPoints
 import fi.nikosavola.karooext.testing.ViewUpdate
 import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
 import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
@@ -53,19 +52,9 @@ class RadarCountSettingsTest {
         runBlocking { SettingsRepository.of(karoo.app).update(settings) }
     }
 
-    private fun radarPacket(threat: Int, vararg ranges: Double) {
-        karoo.system.setDataPoint(SensorPoints.radar(threat, *ranges))
-        RobolectricPump.advanceBy(1.seconds)
-    }
-
     private fun carTo(minRange: Double) {
-        for (range in doubleArrayOf(60.0, 45.0, 32.0, 24.0, 18.0, 14.0)) radarPacket(2, range)
-        radarPacket(2, minRange)
-    }
-
-    private fun carOvertakes() {
-        for (range in doubleArrayOf(60.0, 45.0, 30.0, 18.0, 9.0, 3.0)) radarPacket(2, range)
-        radarPacket(0)
+        for (range in doubleArrayOf(60.0, 45.0, 32.0, 24.0, 18.0, 14.0)) karoo.radarPacket(2, range)
+        karoo.radarPacket(2, minRange)
     }
 
     @Test
@@ -78,8 +67,8 @@ class RadarCountSettingsTest {
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
         carTo(10.0)
-        radarPacket(0)
-        radarPacket(0)
+        karoo.radarPacket(0)
+        karoo.radarPacket(0)
 
         assertEquals(1, extension.radarFeed.passCount.value)
     }
@@ -91,7 +80,7 @@ class RadarCountSettingsTest {
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
         carTo(10.0)
-        repeat(3) { radarPacket(0) }
+        repeat(3) { karoo.radarPacket(0) }
 
         assertEquals(0, extension.radarFeed.passCount.value)
     }
@@ -99,12 +88,12 @@ class RadarCountSettingsTest {
     @Test
     fun `turning the ride-start reset off keeps the count across rides`() {
         store(Settings(resetOnRideStart = false))
-        val host = karoo.host<RadarCountExtension>()
+        karoo.host<RadarCountExtension>()
         karoo.awaitValue { !extension.settings.value.resetOnRideStart }
         karoo.awaitConsumer(RideState.Params)
         karoo.system.setRideState(RideState.Recording)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
-        carOvertakes()
+        karoo.carOvertakes()
         karoo.awaitValue { extension.radarFeed.passCount.value == 1 }
 
         karoo.system.setRideState(RideState.Idle)
@@ -142,7 +131,7 @@ class RadarCountSettingsTest {
         val view = host.startView("closest-distance", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        radarPacket(1, 45.0)
+        karoo.radarPacket(1, 45.0)
 
         val wanted = drawn(karoo.app, config, "closest-distance", RadarStatus.Live(1, 1, 45), useImperial = true)
         view.await(15_000) {
@@ -152,7 +141,7 @@ class RadarCountSettingsTest {
 
     @Test
     fun `the auto unit follows a profile change mid ride`() {
-        val host = karoo.host<RadarCountExtension>()
+        karoo.host<RadarCountExtension>()
         karoo.awaitConsumer(UserProfile.Params)
         assertFalse(extension.imperialUnits.value)
 
@@ -184,7 +173,7 @@ class RadarCountSettingsTest {
         val view = host.startView("approach-speed", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR, DataType.Type.SPEED)
 
-        for (range in doubleArrayOf(40.0, 30.0, 20.0)) radarPacket(2, range)
+        for (range in doubleArrayOf(40.0, 30.0, 20.0)) karoo.radarPacket(2, range)
         karoo.system.setDataPoint(DataType.Type.SPEED, 7.0)
         RobolectricPump.advanceBy(1.seconds)
 

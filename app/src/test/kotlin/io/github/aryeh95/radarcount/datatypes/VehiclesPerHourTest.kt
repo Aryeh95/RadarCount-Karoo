@@ -8,15 +8,15 @@ import org.junit.jupiter.api.Test
 class VehiclesPerHourTest {
 
     @Test
-    @DisplayName("under two minutes of ride time shows nothing")
+    @DisplayName("under ten minutes of ride time shows nothing")
     fun tooEarlyToRate() {
-        assertThat(VehiclesPerHourDataType.format(passCount = 5, rideTimeMs = 119_999L)).isEqualTo("--")
+        assertThat(VehiclesPerHourDataType.format(passCount = 5, rideTimeMs = 599_999L)).isEqualTo("--")
     }
 
     @Test
-    @DisplayName("two minutes is enough to start showing a rate")
-    fun twoMinutesIsEnough() {
-        assertThat(VehiclesPerHourDataType.format(passCount = 0, rideTimeMs = 120_000L)).isEqualTo("0.0")
+    @DisplayName("ten minutes is enough to start showing a rate")
+    fun tenMinutesIsEnough() {
+        assertThat(VehiclesPerHourDataType.format(passCount = 0, rideTimeMs = 600_000L)).isEqualTo("0.0")
     }
 
     @Test

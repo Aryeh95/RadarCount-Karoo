@@ -2,7 +2,6 @@ package io.github.aryeh95.radarcount
 
 import fi.nikosavola.karooext.testing.SensorPoints
 import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
-import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
 import io.hammerhead.karooext.models.DataPoint
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.FitEffectWithValues
@@ -19,7 +18,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.time.Duration.Companion.seconds
 
 // The tracker timestamps packets with System.currentTimeMillis. Instrumenting the engine package
 // puts that call on the Robolectric clock, so a test advances it instead of waiting between packets.
@@ -32,17 +30,6 @@ class RadarCountExtensionTest {
 
     private fun FitEffectWithValues.field(name: String): Double? =
         values.firstOrNull { it.developerField?.fieldName == name }?.value
-
-    private fun radarPacket(threat: Int, vararg ranges: Double) {
-        karoo.system.setDataPoint(SensorPoints.radar(threat, *ranges))
-        RobolectricPump.advanceBy(1.seconds)
-    }
-
-    /** A car closing from far out to alongside, then gone from the radar. */
-    private fun carOvertakes() {
-        for (range in doubleArrayOf(60.0, 45.0, 30.0, 18.0, 9.0, 3.0)) radarPacket(2, range)
-        radarPacket(0)
-    }
 
     @Test
     fun `fit reports the radar as off until one streams`() {
@@ -61,7 +48,7 @@ class RadarCountExtensionTest {
         val fit = karoo.host<RadarCountExtension>().startFit()
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        carOvertakes()
+        karoo.carOvertakes()
 
         fit.awaitOf<WriteToSessionMesg>(15_000) { it.field("radar_total") == 1.0 }
         fit.awaitOf<WriteToRecordMesg>(15_000) { it.field("radar_current") == 1.0 }
@@ -100,11 +87,13 @@ class RadarCountExtensionTest {
         val fit = host.startFit()
 
         karoo.system.setRideState(RideState.Paused(auto = false))
-        carOvertakes()
+        karoo.carOvertakes()
+        assertEquals(0, requireNotNull(RadarCountExtension.running).radarFeed.passCount.value)
+        val beforeResume = fit.items.size
         karoo.system.setRideState(RideState.Recording)
-        carOvertakes()
+        karoo.carOvertakes()
 
-        fit.awaitOf<WriteToSessionMesg>(15_000) { it.field("radar_total") == 1.0 }
+        fit.awaitOf<WriteToSessionMesg>(15_000, after = beforeResume) { it.field("radar_total") == 1.0 }
         assertTrue(fit.items.filterIsInstance<WriteToSessionMesg>().none { it.field("radar_total")!! > 1.0 })
     }
 
@@ -112,7 +101,7 @@ class RadarCountExtensionTest {
     fun `a new ride resets the count`() {
         val fit = karoo.host<RadarCountExtension>().startFit()
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
-        carOvertakes()
+        karoo.carOvertakes()
         fit.awaitOf<WriteToSessionMesg>(15_000) { it.field("radar_total") == 1.0 }
 
         val seen = fit.items.size
@@ -128,9 +117,10 @@ class RadarCountExtensionTest {
         karoo.system.setDataPoint(SensorPoints.radar(1, 40.0))
         fit.awaitOf<WriteToRecordMesg>(15_000) { it.field("radar_ranges") == 40.0 }
 
+        val beforeLoss = fit.items.size
         karoo.system.setStreamState(DataType.Type.RADAR, StreamState.NotAvailable)
 
-        val record = fit.awaitOf<WriteToRecordMesg>(15_000, after = fit.items.size) { it.field("radar_ranges") == -1.0 }
+        val record = fit.awaitOf<WriteToRecordMesg>(15_000, after = beforeLoss) { it.field("radar_ranges") == -1.0 }
         assertEquals(255.0, record.field("radar_speeds")!!, 0.0)
     }
 
@@ -141,10 +131,11 @@ class RadarCountExtensionTest {
         karoo.system.setDataPoint(SensorPoints.radar(1, 40.0))
         fit.awaitOf<WriteToRecordMesg>(15_000) { it.field("radar_ranges") == 40.0 }
 
+        val beforeError = fit.items.size
         val error = SensorPoints.radar(0)
         karoo.system.setDataPoint(DataPoint(error.dataTypeId, error.values + (DataType.Field.RADAR_ERROR to 3.0)))
 
-        fit.awaitOf<WriteToRecordMesg>(15_000, after = fit.items.size) { it.field("radar_ranges") == -1.0 }
+        fit.awaitOf<WriteToRecordMesg>(15_000, after = beforeError) { it.field("radar_ranges") == -1.0 }
     }
 
     @Test

@@ -43,11 +43,6 @@ class RadarCountTelemetryTest {
     private fun FitEffectWithValues.field(name: String): Double? =
         values.firstOrNull { it.developerField?.fieldName == name }?.value
 
-    private fun radarPacket(threat: Int, vararg ranges: Double) {
-        karoo.system.setDataPoint(SensorPoints.radar(threat, *ranges))
-        RobolectricPump.advanceBy(1.seconds)
-    }
-
     @Test
     fun `fit passing speed follows the rider's unit setting`() {
         runBlocking { SettingsRepository.of(karoo.app).update(Settings(units = UnitsSetting.IMPERIAL)) }
@@ -56,8 +51,8 @@ class RadarCountTelemetryTest {
         val fit = host.startFit()
         karoo.awaitStreamConsumer(DataType.Type.RADAR, DataType.Type.SPEED)
 
-        for (range in doubleArrayOf(40.0, 30.0, 20.0)) radarPacket(2, range)
-        karoo.system.setDataPoint(DataType.Type.SPEED, 7.0)
+        for (range in doubleArrayOf(40.0, 30.0, 20.0)) karoo.radarPacket(2, range)
+        karoo.system.setDataPoint(DataType.Type.SPEED, 6.4)
         RobolectricPump.advanceBy(1.seconds)
 
         val mark = fit.items.size
@@ -65,7 +60,8 @@ class RadarCountTelemetryTest {
             it.field("radar_nearest_distance") == 20.0 && it.field("passing_speed") != null
         }
         assertEquals(22.0, record.field("passing_speed")!!, 0.0)
-        assertEquals(38.0, record.field("passing_speedabs")!!, 0.0)
+        // 10 + 6.4 m/s rounds to 37 mph. Rounding the terms first gives 22 + 14.
+        assertEquals(37.0, record.field("passing_speedabs")!!, 0.0)
     }
 
     @Test
@@ -77,11 +73,13 @@ class RadarCountTelemetryTest {
         karoo.system.setDataPoint(SensorPoints.radar(1, 40.0))
         fit.awaitOf<WriteToRecordMesg>(15_000) { it.field("radar_ranges") == 40.0 }
 
+        val beforeLoss = fit.items.size
         karoo.system.setStreamState(DataType.Type.RADAR, StreamState.NotAvailable)
-        fit.awaitOf<WriteToRecordMesg>(15_000, after = fit.items.size) { it.field("radar_ranges") == -1.0 }
+        fit.awaitOf<WriteToRecordMesg>(15_000, after = beforeLoss) { it.field("radar_ranges") == -1.0 }
 
+        val beforeRecovery = fit.items.size
         karoo.system.setDataPoint(SensorPoints.radar(1, 35.0))
-        val record = fit.awaitOf<WriteToRecordMesg>(15_000, after = fit.items.size) {
+        val record = fit.awaitOf<WriteToRecordMesg>(15_000, after = beforeRecovery) {
             it.field("radar_ranges") == 35.0
         }
 

@@ -1,7 +1,5 @@
 package io.github.aryeh95.radarcount
 
-import android.widget.RemoteViews
-import fi.nikosavola.karooext.testing.SensorPoints
 import fi.nikosavola.karooext.testing.ViewUpdate
 import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
 import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
@@ -9,7 +7,11 @@ import io.github.aryeh95.radarcount.engine.RadarStatus
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.StreamState
 import io.hammerhead.karooext.models.ViewConfig
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,11 +35,6 @@ class RadarCountFieldsTest {
 
     private val config = ViewConfig(gridSize = 30 to 15, viewSize = 240 to 120, textSize = 40)
 
-    private fun radarPacket(threat: Int, vararg ranges: Double) {
-        karoo.system.setDataPoint(SensorPoints.radar(threat, *ranges))
-        RobolectricPump.advanceBy(1.seconds)
-    }
-
     private fun awaitDrawn(view: fi.nikosavola.karooext.testing.ViewRecorder, wanted: FieldImages, after: Int = 0) {
         view.await(15_000, after = after) {
             it is ViewUpdate.Frame && sameImages(framesOf(karoo.app, config, it.views), wanted)
@@ -53,7 +50,7 @@ class RadarCountFieldsTest {
         val view = karoo.host<RadarCountExtension>().startView("approach-speed", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        radarPacket(2, 30.0)
+        karoo.radarPacket(2, 30.0)
 
         awaitDrawn(view, drawn("approach-speed", RadarStatus.Live(2, 1, 30)))
     }
@@ -64,7 +61,7 @@ class RadarCountFieldsTest {
         val view = karoo.host<RadarCountExtension>().startView("approach-speed", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        for (range in doubleArrayOf(40.0, 30.0, 20.0)) radarPacket(2, range)
+        for (range in doubleArrayOf(40.0, 30.0, 20.0)) karoo.radarPacket(2, range)
 
         awaitDrawn(view, drawn("approach-speed", RadarStatus.Live(2, 1, 20), closing = 10.0))
     }
@@ -75,18 +72,18 @@ class RadarCountFieldsTest {
         val view = karoo.host<RadarCountExtension>().startView("closest-distance", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        radarPacket(1, 25.0)
+        karoo.radarPacket(1, 25.0)
 
         awaitDrawn(view, drawn("closest-distance", RadarStatus.Live(1, 1, 25)))
     }
 
     @Test
-    fun `the rate field shows nothing before two minutes of recording`() {
+    fun `the rate field shows nothing before ten minutes of recording`() {
         RobolectricPump.advanceBy(1.seconds)
         val view = karoo.host<RadarCountExtension>().startView("vehicles-per-hour", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        radarPacket(1, 30.0)
+        karoo.radarPacket(1, 30.0)
 
         awaitDrawn(view, drawn("vehicles-per-hour", RadarStatus.Live(1, 1, 30)))
     }
@@ -101,11 +98,11 @@ class RadarCountFieldsTest {
         val active = drawn("radar-combo", RadarStatus.Live(2, 1, 20), closing = 10.0)
         assertFalse(sameImages(idle, active))
 
-        radarPacket(0)
+        karoo.radarPacket(0)
         awaitDrawn(view, idle)
 
         val before = view.items.size
-        for (range in doubleArrayOf(40.0, 30.0, 20.0)) radarPacket(2, range)
+        for (range in doubleArrayOf(40.0, 30.0, 20.0)) karoo.radarPacket(2, range)
         awaitDrawn(view, active, after = before)
     }
 
@@ -115,12 +112,49 @@ class RadarCountFieldsTest {
         val view = karoo.host<RadarCountExtension>().startView("vehicle-count", config)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
 
-        radarPacket(1, 40.0)
+        karoo.radarPacket(1, 40.0)
         awaitDrawn(view, drawn("vehicle-count", RadarStatus.Live(1, 1, 40)))
 
         val before = view.items.size
         karoo.system.setStreamState(DataType.Type.RADAR, StreamState.NotAvailable)
 
         awaitDrawn(view, drawn("vehicle-count", RadarStatus.Lost), after = before)
+    }
+
+    @Test
+    fun `smart radar reserves the upper right badge for multiple vehicles`() {
+        // Inspect the actual pixels independently of the layout's expected-image helper.
+        fun badgePixels(cars: Int): Int {
+            val tile = drawn("radar-combo", RadarStatus.Live(2, cars, 20), closing = 10.0)
+                .getValue(R.id.field_image)
+            val region = IntArray(48 * 20)
+            tile.getPixels(region, 0, 48, tile.width - 56, 6, 48, 20)
+            return region.count { it ushr 24 != 0 }
+        }
+        assertEquals(0, badgePixels(1))
+        assertTrue(badgePixels(2) > 480)
+    }
+
+    @Test
+    fun `a follower interrupts the passed report and turning away restores the count`() {
+        RobolectricPump.advanceBy(1.seconds)
+        val view = karoo.host<RadarCountExtension>().startView("radar-combo", config)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        val feed = requireNotNull(RadarCountExtension.running).radarFeed
+        karoo.carOvertakes()
+        karoo.awaitValue { feed.display.value.report != null }
+        assertEquals(1, feed.display.value.count)
+
+        val afterPass = view.items.size
+        karoo.radarPacket(2, 55.0)
+        awaitDrawn(view, drawn("radar-combo", RadarStatus.Live(2, 1, 55), passCount = 1), afterPass)
+        assertNull(feed.display.value.report)
+        assertNotNull(feed.display.value.pass)
+
+        val afterFollower = view.items.size
+        karoo.radarPacket(0)
+        awaitDrawn(view, drawn("radar-combo", RadarStatus.Live.CLEAR, passCount = 1), afterFollower)
+        assertNull(feed.display.value.report)
+        assertEquals(1, feed.display.value.count)
     }
 }

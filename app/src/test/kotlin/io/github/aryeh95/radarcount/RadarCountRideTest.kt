@@ -1,8 +1,8 @@
 package io.github.aryeh95.radarcount
 
-import fi.nikosavola.karooext.testing.SensorPoints
 import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
 import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
+import io.github.aryeh95.radarcount.data.LastRide
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.ViewConfig
@@ -38,19 +38,9 @@ class RadarCountRideTest {
 
     private val config = ViewConfig(gridSize = 30 to 15, viewSize = 240 to 120, textSize = 40)
 
-    private fun radarPacket(threat: Int, vararg ranges: Double) {
-        karoo.system.setDataPoint(SensorPoints.radar(threat, *ranges))
-        RobolectricPump.advanceBy(1.seconds)
-    }
-
-    private fun carOvertakes() {
-        for (range in doubleArrayOf(60.0, 45.0, 30.0, 18.0, 9.0, 3.0)) radarPacket(2, range)
-        radarPacket(0)
-    }
-
     @Test
     fun `ride time accrues while recording and is cleared on idle`() {
-        val host = karoo.host<RadarCountExtension>()
+        karoo.host<RadarCountExtension>()
         karoo.awaitConsumer(RideState.Params)
 
         karoo.system.setRideState(RideState.Recording)
@@ -64,7 +54,7 @@ class RadarCountRideTest {
 
     @Test
     fun `ride time stops while paused and resumes on recording`() {
-        val host = karoo.host<RadarCountExtension>()
+        karoo.host<RadarCountExtension>()
         karoo.awaitConsumer(RideState.Params)
         karoo.system.setRideState(RideState.Recording)
         RobolectricPump.advanceBy(3.seconds)
@@ -87,7 +77,7 @@ class RadarCountRideTest {
 
     @Test
     fun `pausing keeps the radar stream open but idle releases it`() {
-        val host = karoo.host<RadarCountExtension>()
+        karoo.host<RadarCountExtension>()
         karoo.awaitConsumer(RideState.Params)
         karoo.system.setRideState(RideState.Recording)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
@@ -128,16 +118,67 @@ class RadarCountRideTest {
         karoo.awaitConsumer(RideState.Params)
         karoo.system.setRideState(RideState.Recording)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
-        carOvertakes()
+        karoo.carOvertakes()
         karoo.awaitValue { extension.radarFeed.passCount.value == 1 }
 
         karoo.restart<RadarCountExtension>()
 
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
-        carOvertakes()
-        // The exact total depends on whether the sticky Recording replay reads as a new ride;
-        // what matters here is that stream and counting work again after the process restarts.
-        karoo.awaitValue { extension.radarFeed.passCount.value >= 1 }
+        val before = extension.radarFeed.passCount.value
+        karoo.carOvertakes()
+        karoo.awaitValue { extension.radarFeed.passCount.value == before + 1 }
+    }
+
+    @Test
+    fun `completed report excludes paused traffic and time and survives a restart`() {
+        karoo.host<RadarCountExtension>()
+        karoo.awaitConsumer(RideState.Params)
+        karoo.system.setRideState(RideState.Recording)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        karoo.carOvertakes()
+        karoo.system.setRideState(RideState.Paused(auto = false))
+        karoo.carOvertakes()
+        karoo.system.setRideState(RideState.Recording)
+        karoo.carOvertakes()
+        karoo.system.setRideState(RideState.Idle)
+
+        val saved = requireNotNull(LastRide.load(karoo.app))
+        assertEquals(2, saved.count)
+        assertEquals(2, saved.measured)
+        assertTrue("recorded ms: ${saved.elapsedMs}", saved.elapsedMs in 13_900L..14_100L)
+        assertNotNull(saved.rideDate)
+        assertNotNull(saved.percentile85Mps)
+        assertNull(saved.busiestTen)
+        karoo.restart<RadarCountExtension>()
+        karoo.awaitConsumer(RideState.Params)
+        assertEquals(saved, LastRide.load(karoo.app))
+    }
+
+    @Test
+    fun `a new recording replaces the saved report and its busiest window`() {
+        karoo.host<RadarCountExtension>()
+        karoo.awaitConsumer(RideState.Params)
+        karoo.system.setRideState(RideState.Recording)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        karoo.carOvertakes()
+        karoo.carOvertakes()
+        RobolectricPump.advanceBy(601.seconds)
+        karoo.carOvertakes()
+        karoo.system.setRideState(RideState.Idle)
+
+        val first = requireNotNull(LastRide.load(karoo.app))
+        assertEquals(3, first.count)
+        assertEquals(2, first.busiestTen)
+        karoo.system.setRideState(RideState.Recording)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        RobolectricPump.advanceBy(3.seconds)
+        assertEquals(first, LastRide.load(karoo.app))
+        karoo.system.setRideState(RideState.Idle)
+
+        val second = requireNotNull(LastRide.load(karoo.app))
+        assertEquals(0, second.count)
+        assertNull(second.busiestTen)
+        assertNull(second.percentile85Mps)
     }
 
     @Test
