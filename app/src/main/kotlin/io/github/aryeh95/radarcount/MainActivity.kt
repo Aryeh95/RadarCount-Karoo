@@ -26,7 +26,9 @@ import io.github.aryeh95.radarcount.ui.theme.RadarCountTheme
  * outside a ride too.
  */
 class MainActivity : ComponentActivity() {
-
+    private companion object {
+        var hasOpened = false
+    }
 
     // The Karoo may not have bound the extension yet, especially after an update.
     // Share the same service and profile subscription as ride fields while visible.
@@ -64,6 +66,10 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_RadarCount)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (hasOpened || RadarCountExtension.running != null) {
+            showMainScreen()
+            return
+        }
         // Some Karoo launch paths show only the system splash background.
         // Draw a lightweight first frame before Compose initializes, without a timer.
         val splash = View(this).apply { setBackgroundResource(R.drawable.launch_background) }
@@ -76,6 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showMainScreen() {
+        hasOpened = true
         setContent {
             RadarCountTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
