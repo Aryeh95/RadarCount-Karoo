@@ -163,7 +163,8 @@ object ComboLayout {
         val n = plan.cells.size
         val gapDp = when {
             n == 1 -> 0
-            wideGrid -> 10
+            // Without captions, whitespace alone separates the speed and distance.
+            wideGrid || plan.cells.all { it.caption == null } -> 10
             else -> 4
         }
         val factor = when (n) { 1 -> 0.95f; 2 -> 0.85f; else -> 0.6f }

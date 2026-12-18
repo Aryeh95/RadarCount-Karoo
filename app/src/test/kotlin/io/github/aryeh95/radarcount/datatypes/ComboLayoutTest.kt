@@ -193,6 +193,16 @@ class ComboLayoutTest {
         assertThat(noCap.valueSp).isGreaterThan(withCap.valueSp)
     }
 
+    @Test fun halfWidthWithoutCaptionsSeparatesValues() {
+        val settings = Settings(comboBadge = false, comboHeader = false)
+        fun gap(captions: Boolean): Int {
+            val plan = ComboLayout.plan(true, 48, 60, 571, true, settings.copy(comboCaptions = captions), labels)
+            return ComboLayout.sizes(plan, 238, 126, 46, 1.875f, false, headerDp = 0f).gapDp
+        }
+        assertThat(gap(false)).isEqualTo(10)
+        assertThat(gap(true)).isEqualTo(4)
+    }
+
     @Test
     @DisplayName("badge can be turned off; units-after-digits keeps the old captions")
     fun noBadgeOldUnits() {
