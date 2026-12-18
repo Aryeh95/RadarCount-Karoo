@@ -82,16 +82,20 @@ abstract class FieldDataType(
          * approaching, no vehicle, and, while [hold] is on, the same car
          * just after it passed at [nowMs]. [seq] tells repeated passes apart.
          */
-        fun previewStates(hold: PassHoldSetting, seq: Int, nowMs: Long): List<RenderInput> {
+        fun previewStates(hold: PassHoldSetting, seq: Int, nowMs: Long, showThreats: Boolean = false): List<RenderInput> {
             val clear = PREVIEW_INPUT.copy(state = RadarStatus.Live.CLEAR, closingSpeedMps = null)
             return buildList {
                 add(clear)
                 add(PREVIEW_INPUT)
+                if (showThreats) add(highThreat(PREVIEW_INPUT))
                 if (hold != PassHoldSetting.OFF) add(clear.copy(passCount = clear.passCount + 1, lastPass = previewPass(seq, nowMs)))
             }
         }
 
         /** The sample car after it has gone by, as the page editor and the settings preview show it. [seq] tells repeated passes apart. */
+        fun highThreat(approaching: RenderInput): RenderInput =
+            approaching.copy(state = RadarStatus.Live(level = 3, vehicles = 2, nearestM = 28))
+
         fun previewPass(seq: Int, atMs: Long = Clock.nowMs()) =
             TargetTracker.Pass(seq = seq, atMs = atMs, closingMps = PREVIEW_INPUT.closingSpeedMps, riderMps = PREVIEW_INPUT.riderSpeedMps, cars = 1)
     }
@@ -194,7 +198,8 @@ abstract class FieldDataType(
         while (true) {
             val settings = service.settings.value
             val hold = passHold(settings)
-            val states = previewStates(hold, ++passSeq, Clock.nowMs())
+            val states = previewStates(hold, ++passSeq, Clock.nowMs(),
+                this is ComboDataType && settings.smartLayout && settings.showBehind && settings.trafficColors)
             val i = step % states.size
             Log.d(TAG, "$dataTypeId: preview ${i + 1}/${states.size}, pass hold $hold")
             val sample = states[i]

@@ -214,9 +214,14 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             ToggleRow(stringResource(R.string.smart_layout), settings.smartLayout) {
                 save(settings.copy(smartLayout = it))
             }
-            Hint(stringResource(if (settings.smartLayout) R.string.smart_hint else R.string.settings_radar_field_hint))
+            if (!settings.smartLayout) Hint(stringResource(R.string.settings_radar_field_hint))
             if (settings.smartLayout) {
                 RadarPreview(config(ComboDataType.TYPE_ID), clear, approaching, passed)
+                ToggleRow(stringResource(R.string.show_behind), settings.showBehind) { save(settings.copy(showBehind = it)) }
+                if (settings.showBehind) {
+                    ToggleRow(stringResource(R.string.traffic_colors), settings.trafficColors) { save(settings.copy(trafficColors = it)) }
+                }
+                Hint(stringResource(R.string.smart_hint))
             } else FieldPreviews(
                 ComboDataType.TYPE_ID, config(ComboDataType.TYPE_ID), settings,
                 buildList {
@@ -229,10 +234,6 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             Hint(stringResource(R.string.settings_combo_speed_hint))
             if (settings.smartLayout) {
                 ToggleRow(stringResource(R.string.animate_radar), settings.animateRadar) { save(settings.copy(animateRadar = it)) }
-                ToggleRow(stringResource(R.string.show_behind), settings.showBehind) { save(settings.copy(showBehind = it)) }
-                if (settings.showBehind) {
-                    ToggleRow(stringResource(R.string.traffic_colors), settings.trafficColors) { save(settings.copy(trafficColors = it)) }
-                }
             } else {
                 EnumDropdown(
                     title = stringResource(R.string.settings_combo_idle),
@@ -313,10 +314,17 @@ private fun RadarPreview(
     val context = LocalContext.current
     val host = remember(context) { FrameLayout(context) }
     var playing by remember { mutableStateOf(true) }
-    var index by remember(settings.comboPassHold) { mutableIntStateOf(0) }
+    val colors = settings.showBehind && settings.trafficColors
+    // Show the affected state immediately, including while the preview is paused.
+    var index by remember(settings.comboPassHold, settings.showBehind, colors) { mutableIntStateOf(1) }
     val hold = settings.comboPassHold.seconds
-    val frames = if (hold > 0) listOf(clear, approaching, passed) else listOf(clear, approaching)
-    LaunchedEffect(playing, cfg, dark, clear, approaching, passed) {
+    val frames = buildList {
+        add(clear)
+        add(approaching)
+        if (colors) add(FieldDataType.highThreat(approaching))
+        if (hold > 0) add(passed)
+    }
+    LaunchedEffect(playing, if (playing) 0 else index, cfg, dark, clear, approaching, passed) {
         val renderer = SmartBitmaps(cfg, FieldColors.palette(dark))
         var old: SmartRadar? = null
         while (true) {
@@ -337,8 +345,19 @@ private fun RadarPreview(
             .fillMaxWidth().aspectRatio(w.toFloat() / h).clip(RoundedCornerShape(6.dp))
             .background(if (dark) Color.Black else Color.White)
             .border(1.dp, Color(0xFFBBBBBB), RoundedCornerShape(6.dp)))
-        TextButton(onClick = { playing = !playing }) {
-            Text(stringResource(if (playing) R.string.pause_preview else R.string.play_preview))
+        val label = when (val sample = frames[index % frames.size]) {
+            clear -> R.string.settings_preview_idle
+            passed -> R.string.settings_preview_passed
+            else -> if (sample.state.traffic?.level == 3) R.string.preview_high else R.string.settings_preview_active
+        }
+        Text(stringResource(label), color = InkMuted, style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.Center) {
+            TextButton(onClick = { playing = !playing }) {
+                Text(stringResource(if (playing) R.string.pause_preview else R.string.play_preview))
+            }
+            TextButton(onClick = { playing = false; index++ }) {
+                Text(stringResource(R.string.preview_next))
+            }
         }
     }
 }

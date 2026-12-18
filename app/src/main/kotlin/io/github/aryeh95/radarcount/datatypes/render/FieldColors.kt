@@ -11,6 +11,15 @@ import io.github.aryeh95.radarcount.data.ThemeSetting
  * colours are baked into the bitmap, so every frame resolves them afresh.
  */
 object FieldColors {
+    data class Badge(val background: Int, val foreground: Int)
+
+    /** Use solid fills so label contrast is independent of the host's field background. */
+    fun behindBadge(level: Int, night: Boolean): Badge = when (level) {
+        1, 2 -> Badge(if (night) 0xffffac30.toInt() else 0xffffbb36.toInt(), TEXT_DAY)
+        3 -> Badge(if (night) 0xffac0c1c.toInt() else 0xffb10e20.toInt(), TEXT_NIGHT)
+        else -> if (night) Badge(TEXT_NIGHT, TEXT_DAY) else Badge(TEXT_DAY, TEXT_NIGHT)
+    }
+
     /** The radar icon in the Radar field's header: a green that reads on white and on black. */
     const val RADAR_HEADER_GREEN = 0xFF00A844.toInt()
     /** NO RADAR, in day and night mode alike. */

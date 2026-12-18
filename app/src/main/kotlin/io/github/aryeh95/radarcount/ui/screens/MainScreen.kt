@@ -37,6 +37,7 @@ fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, 
     var tab by remember { mutableIntStateOf(0) }
     val titles = buildList {
         add(stringResource(R.string.tab_status))
+        add(stringResource(R.string.tab_report))
         add(stringResource(R.string.tab_radar_field))
         add(stringResource(R.string.tab_settings))
         if (settings.developerMode) add(stringResource(R.string.tab_developer))
@@ -54,17 +55,18 @@ fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, 
                             title,
                             maxLines = 1,
                             softWrap = false,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 14.dp)
+                            style = if (settings.developerMode) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 1.dp, vertical = 14.dp)
                         )
                     }
                 }
             }
             when (tab) {
                 0 -> StatusTab(extension, onResetCount = { extension?.radarFeed?.resetPassCounts() })
-                1 -> FieldsTab(repository, extension)
-                2 -> GeneralSettingsTab(repository)
-                3 -> DeveloperTab(repository, extension)
+                1 -> ReportTab(extension)
+                2 -> FieldsTab(repository, extension)
+                3 -> GeneralSettingsTab(repository)
+                4 -> DeveloperTab(repository, extension)
             }
         }
         BackPill(onClose, Modifier.align(Alignment.BottomStart))

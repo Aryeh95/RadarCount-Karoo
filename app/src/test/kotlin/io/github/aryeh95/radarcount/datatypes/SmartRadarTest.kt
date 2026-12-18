@@ -12,6 +12,19 @@ class SmartRadarTest {
     private val idle = SmartRadar.of(clear, 0)
     private val passed = SmartRadar.of(report, 1100)
 
+    @Test fun threatChangeIsInstantAndRespectsPreferences() {
+        val high = FieldDataType.highThreat(approach)
+        val alert = SmartRadar.of(high, 0)
+        assertThat(alert.threat).isEqualTo(3)
+        assertThat(alert.motionFrom(live)).isEqualTo(Motion.NONE)
+        val muted = SmartRadar.of(high.copy(settings = high.settings.copy(trafficColors = false)), 0)
+        assertThat(muted.threat).isEqualTo(0)
+        assertThat(muted.behind).isEqualTo(2)
+        val hidden = SmartRadar.of(high.copy(settings = high.settings.copy(showBehind = false)), 0)
+        assertThat(hidden.behind).isEqualTo(0)
+        assertThat(hidden.threat).isEqualTo(0)
+    }
+
     @Test fun vanishDoesNotReport() {
         assertThat(idle.motionFrom(live)).isEqualTo(Motion.CLEAR)
         assertThat(passed.motionFrom(live)).isEqualTo(Motion.PASS)

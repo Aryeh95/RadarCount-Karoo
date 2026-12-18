@@ -89,7 +89,9 @@ shows a grey report. A new target interrupts it, even before a speed is
 available. Another confirmed pass replaces the report and restarts its timer.
 The count returns to the center when a vehicle turns away or the report ends.
 Ordinary number changes never animate. The picker cycles through sample data.
-The in-app preview can be paused.
+In **Fields → Radar**, tap **Next** to pause and step through the preview.
+With **Show vehicles behind** and **Color by threat** on, the badge is amber at
+levels 1–2 and red at level 3. Turning color off keeps a monochrome badge.
 
 ### Speed after a pass
 
@@ -104,7 +106,7 @@ estimates it from how fast the distance shrinks.
 ## Settings
 
 Open the RadarCount app on the Karoo. **Status** shows the radar's state and
-the count, with a reset button. It shows recording statistics during a ride
+the count, with a reset button. **Report** shows recording statistics during a ride
 and stores the latest session locally when recording ends. This can include
 a discarded ride. The speed average and maximum use only passes with a measured
 speed. **Setup** has the app-wide settings. **Fields** has a card per data field.

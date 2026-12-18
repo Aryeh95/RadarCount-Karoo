@@ -57,7 +57,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val idle = s.stage == Stage.CLEAR || s.stage == Stage.OFFLINE
         if (Part.COUNT in parts) {
             if (idle) number(s.count.toString(), .5f, .53f, .98f, .68f)
-            else number(s.count.toString(), .5f, if (s.stage == Stage.PASSED) .86f else .135f, .42f, .272f)
+            else number(s.count.toString(), .5f, if (s.stage == Stage.PASSED) .86f else .135f, .30f, .272f)
         }
         if (idle) {
             if (Part.LABELS in parts) {
@@ -88,13 +88,16 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             canvas.drawRect(w / 2f - 1, h * .316f, w / 2f + 1, h * .93f, Paint().apply { color = colors.label })
         }
         if (Part.LABELS in parts && s.behind > 0) {
-            val night = colors.text == android.graphics.Color.WHITE
-            val accent = when (s.threat) {
-                0 -> colors.label
-                3 -> if (night) 0xffff8888.toInt() else 0xffac2424.toInt()
-                else -> if (night) 0xffffc25d.toInt() else 0xff995000.toInt()
-            }
-            put("${s.behind} BACK", .848f, .135f, .295f, label, accent)
+            // Reserve space for the count in the middle even when it reaches four digits.
+            val badge = FieldColors.behindBadge(s.threat, colors.text == android.graphics.Color.WHITE)
+            val height = minOf(h * .235f, 42f, w * .135f)
+            val width = minOf(w * .33f, height * 3.35f)
+            val right = w - minOf(w * .018f, 8f)
+            val cy = h * .135f
+            canvas.drawRoundRect(right - width, cy - height / 2, right, cy + height / 2,
+                height * .17f, height * .17f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = badge.background })
+            put("${s.behind} BACK", (right - width / 2) / w, .135f, (width - 3f) / w,
+                height * .72f, badge.foreground, FieldFont.HEADER)
         }
     }
 
