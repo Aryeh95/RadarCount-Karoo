@@ -310,8 +310,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         _rideTimeMs.value = 0L
         if (rideRecording) {
             rideRecording = false
-            val summary = radarFeed.endRide()
-            if (summary.elapsedMs > 0) LastRide.save(this, summary)
+            radarFeed.endRide { LastRide.save(this, it) }
             releaseRadar()
             stopTrackTrace()
         }

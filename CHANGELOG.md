@@ -11,6 +11,8 @@ matching section below as its description.
 - The Report tab shows the ride date, recording time excluding pauses, busiest ten minutes, and average, 85th-percentile and fastest measured vehicle speeds. Traffic Summary adds a ride field with recent passes, time and distance since the last pass, and traffic density.
 
 ### Changed
+- Smart Radar stays on the large vehicle count during manual and automatic pauses. The current target appears again when recording resumes.
+- Brief starts and stops no longer replace your last ride report if you record less than a minute, travel less than 100 m and have no passes.
 - Smart Radar shows the vehicles-behind badge and its threat color only for two or more vehicles behind. Speed captions have more space beside the divider.
 - Closing speed is now called **Relative speed**. Vehicle Speed and Smart Radar each have an optional **Show speed type** switch. New installs show SPEED and MPH or KPH respectively. Upgrades keep the speed type visible for fields set to Relative speed unless you already turned it off. Smart Radar uses REL when space is tight. Speed calculations are unchanged by this setting.
 - The hourly rate starts after ten minutes of recording, excluding pauses. Until then, Smart Radar shows `-- / HOUR` and the Vehicles per Hour field and Report show `--`.

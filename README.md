@@ -89,6 +89,8 @@ The count moves up when a car appears. A confirmed pass with a measured speed
 shows a grey report. A new target interrupts it, even before a speed is
 available. Another confirmed pass replaces the report and restarts its timer.
 The count returns to the center when a vehicle turns away or the report ends.
+During manual and automatic pauses, Smart Radar stays on the large count.
+Tracking continues so the current vehicle appears when recording resumes.
 Ordinary number changes never animate. The picker cycles through sample data.
 In **Fields â†’ Radar**, tap **Next** to pause and step through the preview.
 The **Show count behind (2+)** badge appears for two or more vehicles.
@@ -119,7 +121,9 @@ The report uses the local ride start date. Recording time, the hourly rate and t
 busiest rolling ten minutes exclude pauses. The busiest window appears after ten
 recorded minutes and counts all passes. Average, 85th percentile (nearest rank)
 and fastest road speed use only measured passes. Ride statistics start from zero
-even when you keep a running count. A discarded ride can replace the last report.
+even when you keep a running count. A discarded ride can replace the last report,
+but sessions under a minute with no passes and less than 100 m of recorded
+distance are ignored.
 Older reports omit statistics that were unavailable when the ride was recorded.
 
 <p align="center">

@@ -321,6 +321,10 @@ class ComboDataType(
      * or was a moment ago, or a passed car's speed is held.
      */
     private fun active(input: RenderInput, config: ViewConfig, now: Long, held: TargetTracker.Pass?): Boolean {
+        if (input.paused) {
+            lastTrackedMs = 0L
+            return false
+        }
         val tracked = input.state.traffic != null
         if (tracked) lastTrackedMs = now
         return tracked || (!config.preview && now - lastTrackedMs < ACTIVE_HOLD_MS) || held != null

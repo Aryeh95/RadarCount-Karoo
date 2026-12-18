@@ -5,6 +5,7 @@ import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
 import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
 import io.github.aryeh95.radarcount.engine.RadarStatus
 import io.hammerhead.karooext.models.DataType
+import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.StreamState
 import io.hammerhead.karooext.models.ViewConfig
 import org.junit.Assert.assertEquals
@@ -156,5 +157,41 @@ class RadarCountFieldsTest {
         awaitDrawn(view, drawn("radar-combo", RadarStatus.Live.CLEAR, passCount = 1), afterFollower)
         assertNull(feed.display.value.report)
         assertEquals(1, feed.display.value.count)
+    }
+
+    @Test
+    fun `manual pause shows count and resume restores the current target`() = checkPause(auto = false)
+
+    @Test
+    fun `auto pause shows count and resume restores the current target`() = checkPause(auto = true)
+
+    private fun checkPause(auto: Boolean) {
+        val host = karoo.host<RadarCountExtension>()
+        karoo.awaitConsumer(RideState.Params)
+        karoo.system.setRideState(RideState.Recording)
+        val view = host.startView("radar-combo", config)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        val feed = requireNotNull(RadarCountExtension.running).radarFeed
+        karoo.carOvertakes()
+        karoo.awaitValue { feed.display.value.count == 1 }
+        karoo.radarPacket(2, 45.0)
+        awaitDrawn(view, drawn("radar-combo", RadarStatus.Live(2, 1, 45), passCount = 1))
+
+        val beforePause = view.items.size
+        karoo.system.setRideState(RideState.Paused(auto))
+        RobolectricPump.advanceBy(2.seconds)
+        awaitDrawn(view, drawn("radar-combo", RadarStatus.Live.CLEAR, passCount = 1), beforePause)
+        val paused = view.items.size
+        karoo.radarPacket(2, 45.0)
+        karoo.radarPacket(2, 35.0)
+        karoo.radarPacket(2, 25.0)
+        assertTrue(feed.display.value.paused)
+        assertEquals(1, feed.display.value.count)
+        assertEquals(25, feed.display.value.status.traffic?.nearestM)
+        assertTrue(view.items.drop(paused).none { it is ViewUpdate.Frame })
+
+        karoo.system.setRideState(RideState.Recording)
+        RobolectricPump.advanceBy(2.seconds)
+        awaitDrawn(view, drawn("radar-combo", RadarStatus.Live(2, 1, 25), passCount = 1, closing = 10.0), paused)
     }
 }

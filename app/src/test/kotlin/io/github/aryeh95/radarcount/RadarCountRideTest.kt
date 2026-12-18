@@ -175,6 +175,12 @@ class RadarCountRideTest {
         assertEquals(first, LastRide.load(karoo.app))
         karoo.system.setRideState(RideState.Idle)
 
+        // A short stationary start/stop must not erase the real ride.
+        assertEquals(first, LastRide.load(karoo.app))
+        karoo.system.setRideState(RideState.Recording)
+        karoo.awaitStreamConsumer(DataType.Type.RADAR)
+        RobolectricPump.advanceBy(61.seconds)
+        karoo.system.setRideState(RideState.Idle)
         val second = requireNotNull(LastRide.load(karoo.app))
         assertEquals(0, second.count)
         assertNull(second.busiestTen)

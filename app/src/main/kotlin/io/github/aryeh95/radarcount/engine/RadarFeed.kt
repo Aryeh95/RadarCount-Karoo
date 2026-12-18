@@ -44,7 +44,8 @@ class RadarFeed(private val karoo: KarooSystemService) {
         val closing: Double?,
         val pass: TargetTracker.Pass?,
         val pendingClose: Boolean = false,
-        val report: TargetTracker.Pass? = null
+        val report: TargetTracker.Pass? = null,
+        val paused: Boolean = false
     )
     private val _display = MutableStateFlow(Display(RadarStatus.Off, 0, null, null))
     val display = _display.asStateFlow()
@@ -54,7 +55,7 @@ class RadarFeed(private val karoo: KarooSystemService) {
         // A disappearing follower cannot resurrect the previous pass.
         if (_status.value != RadarStatus.Live.CLEAR || _lastPass.value == null) lastReport = null
         _display.value = Display(_status.value, _passCount.value, _closingSpeedMps.value, _lastPass.value,
-            trackedRangesM.any { it <= targetTracker.closeThresholdM }, lastReport)
+            trackedRangesM.any { it <= targetTracker.closeThresholdM }, lastReport, paused = !countingEnabled)
     }
 
     // The FIT writer deliberately bridges missing echoes. The screen follows the current packet.
@@ -83,9 +84,14 @@ class RadarFeed(private val karoo: KarooSystemService) {
         if (ride != null && meters.isFinite() && meters >= 0) distance = meters
     }
 
-    fun endRide(): RideStats = synchronized(lock) {
-        ride = null
-        _stats.value.also { _stats.value = RideStats() }
+    fun endRide(save: (RideStats) -> Unit) {
+        val summary = synchronized(lock) {
+            ride = null
+            _stats.value
+        }
+        // The Report tab reads the stored ride as soon as the live stats disappear.
+        save(summary)
+        _stats.value = RideStats()
     }
 
     /** The RADAR stream's consumer id while it is open. Read and written under [lock]. */
@@ -93,7 +99,7 @@ class RadarFeed(private val karoo: KarooSystemService) {
     /** Set by the first packet and never cleared, so a later dropout reads as Lost rather than Off. */
     private var heardRadar = false
     /** False while the ride is paused: passes are still tracked but not counted, since the FIT file cannot carry them. */
-    @Volatile private var countingEnabled = true
+    private var countingEnabled = true
 
     private val _status = MutableStateFlow<RadarStatus>(RadarStatus.Off)
     val status: StateFlow<RadarStatus> = _status.asStateFlow()
@@ -233,8 +239,13 @@ class RadarFeed(private val karoo: KarooSystemService) {
     }
 
     /** Count passes (true) or only track them (false, while the ride is paused). */
-    fun setCountingEnabled(enabled: Boolean) {
+    fun setCountingEnabled(enabled: Boolean) = synchronized(lock) {
+        if (countingEnabled == enabled) return@synchronized
         countingEnabled = enabled
+        // Never replay a held speed from before the pause or an uncounted pass on resume.
+        targetTracker.dropPass()
+        _lastPass.value = null
+        publish()
     }
 
     /** Feed the rider's heading so the tracker can tell a turn from a pass. */

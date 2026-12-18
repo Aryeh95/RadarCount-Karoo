@@ -112,7 +112,8 @@ abstract class FieldDataType(
         /** The last pass and its speed, for the fields that hold it after a pass (see [PassHold]). */
         val lastPass: TargetTracker.Pass? = null,
         val stats: RideStats = RideStats(),
-        val pendingClose: Boolean = false
+        val pendingClose: Boolean = false,
+        val paused: Boolean = false
     ) {
         val connected: Boolean
             get() = state is RadarStatus.Live
@@ -152,6 +153,12 @@ abstract class FieldDataType(
         val feed = service.radarFeed
         return combine(feed.display, service.riderSpeedMps, service.imperialUnits, service.settings, feed.stats) {
             display, rider, imperial, settings, stats ->
+            // Keep tracking for resume and for the standalone speed/distance fields.
+            if (this is ComboDataType && display.paused) {
+                val state = if (display.status is RadarStatus.Live) RadarStatus.Live.CLEAR else display.status
+                return@combine RenderInput(state, display.count, null, rider, imperial, settings,
+                    stats.elapsedMs, stats = stats, paused = true)
+            }
             RenderInput(display.status, display.count, display.closing, rider, imperial, settings,
                 stats.elapsedMs, if (this is ComboDataType && settings.smartLayout) display.report else display.pass,
                 stats, display.pendingClose)
