@@ -113,7 +113,7 @@ estimates it from how fast the distance shrinks.
 Open RadarCount on the Karoo and choose a tab.
 
 - **Status** shows the radar connection and current count. You can reset the count here.
-- **Report** shows the current recording or the latest session saved on the device. When no ride is available, tap **Preview sample report**.
+- **Report** opens on the current recording or the latest saved ride. Tap the left arrow for an older ride or the right arrow for a newer one. The Karoo keeps five completed reports, most recent first, in addition to the live ride. When no ride is available, tap **Preview sample report**.
 - **Fields** lets you preview and customize individual ride fields.
 - **Setup** controls units, colors, sensitivity and the automatic count reset.
 
@@ -121,7 +121,7 @@ The report uses the local ride start date. Recording time, the hourly rate and t
 busiest rolling ten minutes exclude pauses. The busiest window appears after ten
 recorded minutes and counts all passes. Average, 85th percentile (nearest rank)
 and fastest road speed use only measured passes. Ride statistics start from zero
-even when you keep a running count. A discarded ride can replace the last report,
+even when you keep a running count. A discarded ride can take a history slot,
 but sessions under a minute with no passes and less than 100 m of recorded
 distance are ignored.
 Older reports omit statistics that were unavailable when the ride was recorded.

@@ -15,14 +15,18 @@ data class RideStats(
     /** Local calendar date when recording began. Older summaries have no date. */
     val rideDate: String? = null,
     val percentile85Mps: Double? = null,
-    val busiestTen: Int? = null
+    val busiestTen: Int? = null,
+    /** Local start time to distinguish same-day recordings. Missing on older reports. */
+    val startTime: String? = null
 ) {
     fun density(imperial: Boolean): Double? = distanceM?.takeIf { it >= 100 }?.let {
         count * (if (imperial) 1609.344 else 1000.0) / it
     }
 }
 
-internal class RideAccumulator(private val date: String = java.time.LocalDate.now().toString()) {
+internal class RideAccumulator(start: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
+    private val date = start.toLocalDate().toString()
+    private val time = start.toLocalTime().withSecond(0).withNano(0).toString()
     private val tenMinutes = ArrayDeque<Long>()
     private var busiest = 0
     private val speedsInOrder = mutableListOf<Double>()
@@ -60,7 +64,7 @@ internal class RideAccumulator(private val date: String = java.time.LocalDate.no
             lastDistance?.let { start -> distance?.let { (it - start).coerceAtLeast(0.0) } },
             averageMps = if (speedsInOrder.isEmpty()) null else sum / speedsInOrder.size,
             maximumMps = speedsInOrder.lastOrNull(), measured = speedsInOrder.size,
-            rideDate = date, percentile85Mps = percentile85(),
+            rideDate = date, startTime = time, percentile85Mps = percentile85(),
             busiestTen = busiest.takeIf { ms >= 600_000L })
     }
 }

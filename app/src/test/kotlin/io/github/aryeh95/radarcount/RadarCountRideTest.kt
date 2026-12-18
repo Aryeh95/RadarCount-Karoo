@@ -2,7 +2,8 @@ package io.github.aryeh95.radarcount
 
 import fi.nikosavola.karooext.testing.robolectric.FakeKarooRule
 import fi.nikosavola.karooext.testing.robolectric.RobolectricPump
-import io.github.aryeh95.radarcount.data.LastRide
+import io.github.aryeh95.radarcount.data.RideHistory
+import io.github.aryeh95.radarcount.engine.RideStats
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.ViewConfig
@@ -142,7 +143,7 @@ class RadarCountRideTest {
         karoo.carOvertakes()
         karoo.system.setRideState(RideState.Idle)
 
-        val saved = requireNotNull(LastRide.load(karoo.app))
+        val saved = requireNotNull(RideHistory.load(karoo.app).firstOrNull())
         assertEquals(2, saved.count)
         assertEquals(2, saved.measured)
         assertTrue("recorded ms: ${saved.elapsedMs}", saved.elapsedMs in 13_900L..14_100L)
@@ -151,11 +152,11 @@ class RadarCountRideTest {
         assertNull(saved.busiestTen)
         karoo.restart<RadarCountExtension>()
         karoo.awaitConsumer(RideState.Params)
-        assertEquals(saved, LastRide.load(karoo.app))
+        assertEquals(saved, RideHistory.load(karoo.app).firstOrNull())
     }
 
     @Test
-    fun `a new recording replaces the saved report and its busiest window`() {
+    fun `each recording keeps its own busiest window and empty starts do not evict rides`() {
         karoo.host<RadarCountExtension>()
         karoo.awaitConsumer(RideState.Params)
         karoo.system.setRideState(RideState.Recording)
@@ -166,25 +167,44 @@ class RadarCountRideTest {
         karoo.carOvertakes()
         karoo.system.setRideState(RideState.Idle)
 
-        val first = requireNotNull(LastRide.load(karoo.app))
+        val first = requireNotNull(RideHistory.load(karoo.app).firstOrNull())
         assertEquals(3, first.count)
         assertEquals(2, first.busiestTen)
         karoo.system.setRideState(RideState.Recording)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
         RobolectricPump.advanceBy(3.seconds)
-        assertEquals(first, LastRide.load(karoo.app))
+        assertEquals(first, RideHistory.load(karoo.app).firstOrNull())
         karoo.system.setRideState(RideState.Idle)
 
         // A short stationary start/stop must not erase the real ride.
-        assertEquals(first, LastRide.load(karoo.app))
+        assertEquals(first, RideHistory.load(karoo.app).firstOrNull())
         karoo.system.setRideState(RideState.Recording)
         karoo.awaitStreamConsumer(DataType.Type.RADAR)
         RobolectricPump.advanceBy(61.seconds)
         karoo.system.setRideState(RideState.Idle)
-        val second = requireNotNull(LastRide.load(karoo.app))
+        val second = requireNotNull(RideHistory.load(karoo.app).firstOrNull())
         assertEquals(0, second.count)
         assertNull(second.busiestTen)
         assertNull(second.percentile85Mps)
+        assertEquals(listOf(second, first), RideHistory.load(karoo.app))
+    }
+
+    @Test
+    fun `history keeps the old report and rotates only the five latest qualifying rides`() {
+        val prefs = karoo.app.getSharedPreferences("ride_summary", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString("last", """{"count":43,"elapsedMs":1279000,"rideDate":"2026-12-18"}""").apply()
+        val previous = RideHistory.load(karoo.app).single()
+        assertEquals(43, previous.count)
+        assertNull(previous.startTime)
+        val rides = (1..6).map { previous.copy(count = it, startTime = "16:0$it") }
+
+        rides.take(4).forEach { RideHistory.save(karoo.app, it) }
+        RideHistory.save(karoo.app, RideStats(elapsedMs = 13000))
+        assertEquals(rides.take(4).reversed() + previous, RideHistory.load(karoo.app))
+        rides.drop(4).forEach { RideHistory.save(karoo.app, it) }
+        assertEquals(rides.takeLast(5).reversed(), RideHistory.load(karoo.app))
+        prefs.edit().putString("previous_1", "invalid").apply()
+        assertEquals(listOf(6, 4, 3, 2), RideHistory.load(karoo.app).map { it.count })
     }
 
     @Test

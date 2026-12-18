@@ -2,7 +2,7 @@ package io.github.aryeh95.radarcount
 
 import android.util.Log
 import io.github.aryeh95.radarcount.data.FieldSizes
-import io.github.aryeh95.radarcount.data.LastRide
+import io.github.aryeh95.radarcount.data.RideHistory
 import io.github.aryeh95.radarcount.data.Settings
 import io.github.aryeh95.radarcount.data.SettingsRepository
 import io.github.aryeh95.radarcount.data.UnitsSetting
@@ -310,7 +310,7 @@ class RadarCountExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAM
         _rideTimeMs.value = 0L
         if (rideRecording) {
             rideRecording = false
-            radarFeed.endRide { LastRide.save(this, it) }
+            radarFeed.endRide { RideHistory.save(this, it) }
             releaseRadar()
             stopTrackTrace()
         }

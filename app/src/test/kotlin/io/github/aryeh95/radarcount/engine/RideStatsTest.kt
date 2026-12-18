@@ -5,13 +5,14 @@ import org.junit.jupiter.api.Test
 
 class RideStatsTest {
     @Test fun busiestWindowSlidesAndIncludesUnknownSpeeds() {
-        val ride = RideAccumulator("2026-12-18")
+        val ride = RideAccumulator(java.time.LocalDateTime.parse("2026-12-18T15:07:39"))
         ride.record(0, null, listOf(null, null), 0.0)
         ride.record(599_000, null, listOf(10.0), 0.0)
         assertThat(ride.snapshot(599_999, null).busiestTen).isNull()
         ride.record(600_000, null, listOf(null, null, null), 0.0)
         val stats = ride.snapshot(2_000_000, null)
         assertThat(stats.busiestTen).isEqualTo(4)
+        assertThat(stats.startTime).isEqualTo("15:07")
         assertThat(stats.rideDate).isEqualTo("2026-12-18")
         assertThat(stats.lastFive).isEqualTo(0)
     }

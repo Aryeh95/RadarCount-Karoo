@@ -4,7 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aryeh95.radarcount.R
 import io.github.aryeh95.radarcount.RadarCountExtension
-import io.github.aryeh95.radarcount.data.LastRide
+import io.github.aryeh95.radarcount.data.RideHistory
 import io.github.aryeh95.radarcount.datatypes.VehiclesPerHourDataType
 import io.github.aryeh95.radarcount.engine.RideStats
 import io.github.aryeh95.radarcount.engine.Units
@@ -28,6 +33,7 @@ import io.github.aryeh95.radarcount.ui.theme.Ink
 import io.github.aryeh95.radarcount.ui.theme.InkMuted
 import io.github.aryeh95.radarcount.ui.theme.KarooSlate
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -37,10 +43,12 @@ fun ReportTab(extension: RadarCountExtension?) {
     val imperial = extension?.imperialUnits?.collectAsState()?.value ?: false
     val live = current != null && current.elapsedMs > 0
     val context = LocalContext.current
-    val session = if (live) current else remember(live) { LastRide.load(context) }
-    var sample by remember(session == null) { mutableStateOf(false) }
+    // The service saves before it clears live stats. Reload on that transition, not each tick.
+    val saved = remember(live) { RideHistory.load(context) }
+    val empty = !live && saved.isEmpty()
+    var sample by remember(empty) { mutableStateOf(false) }
 
-    if (session == null && !sample) {
+    if (empty && !sample) {
         Column(Modifier.fillMaxSize().background(CardWhite).padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(48.dp))
@@ -49,30 +57,64 @@ fun ReportTab(extension: RadarCountExtension?) {
         }
         return
     }
-    val ride = session ?: RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0,
-        averageMps = 18.8, maximumMps = 31.7, measured = 164, percentile85Mps = 24.6, busiestTen = 22)
+    val history = if (sample) sampleReports else saved
+    val liveSlots = if (live) 1 else 0
+    val pages = liveSlots + history.size
+    var page by remember(live, sample) { mutableIntStateOf(0) }
+    val showingLive = live && page == 0
+    val ride = if (showingLive) requireNotNull(current) else history[page - liveSlots]
     val title = when {
-        session == null -> R.string.report_example
-        live -> R.string.report_current
-        else -> R.string.report_last
+        showingLive -> stringResource(R.string.report_current)
+        sample -> stringResource(R.string.report_example)
+        history.size == 1 -> stringResource(R.string.report_last)
+        else -> stringResource(R.string.report_position, page - liveSlots + 1, history.size)
     }
-    RideReport(ride, imperial, live, stringResource(title))
+    Column(Modifier.fillMaxSize().background(CardWhite)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (pages > 1) {
+                IconButton(onClick = { page++ }, enabled = page < pages - 1) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.report_older))
+                }
+            }
+            Column(Modifier.weight(1f).padding(vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Heading(title)
+                val stamp = remember(ride.rideDate, ride.startTime) {
+                    val date = ride.rideDate?.let {
+                        runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MMM d", Locale.US)) }.getOrNull()
+                    }
+                    val time = ride.startTime?.let {
+                        runCatching { LocalTime.parse(it).format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)) }.getOrNull()
+                    }
+                    listOfNotNull(date, time).joinToString(" · ")
+                }
+                if (stamp.isNotEmpty()) Text(stamp, color = InkMuted, style = MaterialTheme.typography.bodySmall)
+            }
+            if (pages > 1) {
+                IconButton(onClick = { page-- }, enabled = page > 0) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.report_newer))
+                }
+            }
+        }
+        key(page, live) { RideReport(ride, imperial, showingLive) }
+    }
 }
 
+// Only available via the explicit sample button. Never written to ride history.
+private val sampleReports = listOf(
+    RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0, startTime = "15:07",
+        averageMps = 18.8, maximumMps = 31.7, measured = 164, percentile85Mps = 24.6, busiestTen = 22),
+    RideStats(count = 36, elapsedMs = 2430000, distanceM = 16200.0, startTime = "08:30",
+        averageMps = 15.5, maximumMps = 25.7, measured = 32, percentile85Mps = 20.2, busiestTen = 14)
+)
+
 @Composable
-internal fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean, title: String) {
-    val date = remember(ride.rideDate) {
-        ride.rideDate?.let {
-            val format = DateTimeFormatter.ofPattern("MMM d", Locale.US)
-            runCatching { LocalDate.parse(it).format(format).uppercase(Locale.US) }.getOrNull()
-        }
-    }
+private fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean) {
     Column(Modifier.fillMaxSize().background(CardWhite)) {
         // The floating back button occupies the bottom 66 dp. Never scroll rows underneath it.
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Heading(listOfNotNull(title, date).joinToString(" · "))
             val seconds = ride.elapsedMs / 1000
             val duration = String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
             val distance = ride.distanceM?.let {

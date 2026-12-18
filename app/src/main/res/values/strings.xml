@@ -109,6 +109,9 @@
     <string name="report_empty">Your traffic report will appear here when you record a ride.</string>
     <string name="report_sample">Preview sample report</string>
     <string name="report_current">THIS RIDE</string>
+    <string name="report_position">RIDE %1$d OF %2$d</string>
+    <string name="report_older">Older ride</string>
+    <string name="report_newer">Newer ride</string>
     <string name="report_last">LAST RIDE</string>
     <string name="report_example">SAMPLE RIDE</string>
     <string name="report_total">VEHICLES PASSED</string>
