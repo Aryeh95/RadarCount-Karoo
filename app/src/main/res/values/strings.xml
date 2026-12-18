@@ -65,7 +65,7 @@
     <string name="settings_sensitivity_strict_note">Fewer false counts, but wide passes may be missed.</string>
     <string name="settings_sensitivity_normal_note">Recommended for most rides.</string>
     <string name="settings_sensitivity_relaxed_note">Includes wider passes, but may count a car that stops behind you.</string>
-    <string name="settings_reset_on_ride_start">Reset count on ride start</string>
+    <string name="settings_reset_on_ride_start">Reset count\non ride start</string>
     <string name="tab_status">Status</string>
     <string name="tab_settings">Setup</string>
     <string name="tab_radar_field">Fields</string>
