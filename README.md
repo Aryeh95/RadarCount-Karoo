@@ -111,8 +111,11 @@ estimates it from how fast the distance shrinks.
 Open the RadarCount app on the Karoo. **Status** shows the radar's state and
 the count, with a reset button. **Report** shows recording statistics during a ride
 and stores the latest session locally when recording ends. This can include
-a discarded ride. The speed average and maximum use only passes with a measured
-speed. **Setup** has the app-wide settings. **Fields** has a card per data field.
+a discarded ride. The date is the local start date. Recording time, the hourly
+rate and the busiest rolling ten minutes exclude pauses. The busiest window
+appears after ten recorded minutes and counts all passes. Average, 85th
+percentile (nearest rank) and fastest road speed use only measured passes.
+Older summaries omit statistics that were not recorded. **Setup** has the app-wide settings. **Fields** has a card per data field.
 Ride statistics always start from zero even if you keep a running count.
 
 <p align="center">

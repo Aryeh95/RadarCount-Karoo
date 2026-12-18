@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.RadarCount.Launch" parent="Theme.RadarCount.LaunchBase">
+        <item name="android:windowSplashScreenBackground">#0B5560</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

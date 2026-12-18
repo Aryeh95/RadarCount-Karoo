@@ -31,6 +31,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.RadarCount.Launch"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>

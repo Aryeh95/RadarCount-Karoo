@@ -110,15 +110,20 @@
     <string name="report_empty">Your traffic report will appear here when you record a ride.</string>
     <string name="report_sample">Preview sample report</string>
     <string name="report_current">THIS RIDE</string>
-    <string name="report_last">LAST SESSION</string>
+    <string name="report_last">LAST RIDE</string>
     <string name="report_example">SAMPLE RIDE</string>
     <string name="report_total">VEHICLES PASSED</string>
     <string name="report_hour">PER HOUR</string>
     <string name="report_mile">PER MILE</string>
     <string name="report_km">PER KM</string>
-    <string name="report_speed">Vehicle speed</string>
+    <string name="report_speed">VEHICLE SPEED</string>
+    <string name="report_recording">Recording %1$s</string>
+    <string name="report_busiest">Busiest 10 min</string>
+    <string name="report_passes">%1$d passes</string>
+    <string name="report_one_pass">1 pass</string>
+    <string name="report_p85">85th percentile</string>
     <string name="report_average">Average</string>
     <string name="report_max">Fastest</string>
-    <string name="report_measured">Speed measured for %1$d of %2$d passes</string>
+    <string name="report_measured">Speeds measured\n%1$d of %2$d passes</string>
     <string name="report_recent">%1$d in the last 5 min</string>
 </resources>

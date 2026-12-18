@@ -10,4 +10,11 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:colorPrimary">#214559</item>
     </style>
+    <!-- The system shows this window only until the first activity frame. -->
+    <style name="Theme.RadarCount.Launch" parent="Theme.RadarCount.LaunchBase" />
+    <style name="Theme.RadarCount.LaunchBase" parent="Theme.RadarCount">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">#0B5560</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

@@ -4,6 +4,32 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
 class RideStatsTest {
+    @Test fun busiestWindowSlidesAndIncludesUnknownSpeeds() {
+        val ride = RideAccumulator("2026-12-18")
+        ride.record(0, null, listOf(null, null), 0.0)
+        ride.record(599_000, null, listOf(10.0), 0.0)
+        assertThat(ride.snapshot(599_999, null).busiestTen).isNull()
+        ride.record(600_000, null, listOf(null, null, null), 0.0)
+        val stats = ride.snapshot(2_000_000, null)
+        assertThat(stats.busiestTen).isEqualTo(4)
+        assertThat(stats.rideDate).isEqualTo("2026-12-18")
+        assertThat(stats.lastFive).isEqualTo(0)
+    }
+
+    @Test fun percentileUsesUnroundedRoadSpeedsAndSurvivesSaving() {
+        val ride = RideAccumulator()
+        ride.record(0, null, listOf(null), 3.0)
+        assertThat(ride.snapshot(0, null).percentile85Mps).isNull()
+        ride.record(1000, null, (19 downTo 1).map { it.toDouble() } + 99.0, 3.5)
+        val stats = ride.snapshot(600_000, null)
+        assertThat(stats.percentile85Mps).isEqualTo(20.5)
+        assertThat(stats.maximumMps).isEqualTo(102.5)
+        val json = kotlinx.serialization.json.Json
+        val serializer = RideStats.serializer()
+        assertThat(json.decodeFromString(serializer, json.encodeToString(serializer, stats))).isEqualTo(stats)
+        assertThat(json.decodeFromString(serializer, """{"count":5}""").rideDate).isNull()
+    }
+
     @Test fun separateWindowsAndUnknownSpeeds() {
         val first = RideAccumulator()
         first.record(1000, 500.0, listOf(10.0, null, 20.0), 5.0)

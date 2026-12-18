@@ -27,6 +27,8 @@ import io.github.aryeh95.radarcount.ui.theme.CardWhite
 import io.github.aryeh95.radarcount.ui.theme.Ink
 import io.github.aryeh95.radarcount.ui.theme.InkMuted
 import io.github.aryeh95.radarcount.ui.theme.KarooSlate
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -38,47 +40,77 @@ fun ReportTab(extension: RadarCountExtension?) {
     val session = if (live) current else remember(live) { LastRide.load(context) }
     var sample by remember(session == null) { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(CardWhite).verticalScroll(rememberScrollState())
-            .padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 76.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (session == null && !sample) {
+    if (session == null && !sample) {
+        Column(Modifier.fillMaxSize().background(CardWhite).padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(48.dp))
             Text(stringResource(R.string.report_empty), color = Ink, textAlign = TextAlign.Center)
             TextButton(onClick = { sample = true }) { Text(stringResource(R.string.report_sample)) }
-            return@Column
         }
-        val ride = session ?: RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0,
-            averageMps = 18.8, maximumMps = 31.7, measured = 164)
-        val title = when {
-            session == null -> R.string.report_example
-            live -> R.string.report_current
-            else -> R.string.report_last
-        }
-        Text(stringResource(title), color = KarooSlate, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        val seconds = ride.elapsedMs / 1000
-        val duration = String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-        val distance = ride.distanceM?.let {
-            String.format(Locale.US, "%.1f %s", it / (if (imperial) 1609.344 else 1000.0), if (imperial) "mi" else "km")
-        }
-        Text(listOfNotNull(distance, duration).joinToString("  ·  "), color = InkMuted)
-        Text(ride.count.toString(), fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text(stringResource(R.string.report_total), style = MaterialTheme.typography.labelMedium, color = InkMuted)
-        if (live) Text(stringResource(R.string.report_recent, ride.lastFive), color = KarooSlate)
-        HorizontalDivider(Modifier.padding(vertical = 5.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-            Rate(VehiclesPerHourDataType.format(ride.count, ride.elapsedMs), R.string.report_hour)
-            Rate(ride.density(imperial)?.let { String.format(Locale.US, "%.1f", it) } ?: "--",
-                if (imperial) R.string.report_mile else R.string.report_km)
-        }
-        HorizontalDivider(Modifier.padding(vertical = 5.dp))
-        Text(stringResource(R.string.report_speed), color = KarooSlate, fontWeight = FontWeight.Bold)
-        SpeedRow(R.string.report_average, ride.averageMps, imperial)
-        SpeedRow(R.string.report_max, ride.maximumMps, imperial)
-        Text(stringResource(R.string.report_measured, ride.measured, ride.count), color = InkMuted,
-            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        return
     }
+    val ride = session ?: RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0,
+        averageMps = 18.8, maximumMps = 31.7, measured = 164, percentile85Mps = 24.6, busiestTen = 22)
+    val title = when {
+        session == null -> R.string.report_example
+        live -> R.string.report_current
+        else -> R.string.report_last
+    }
+    RideReport(ride, imperial, live, stringResource(title))
+}
+
+@Composable
+internal fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean, title: String) {
+    val date = remember(ride.rideDate) {
+        ride.rideDate?.let {
+            val format = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+            runCatching { LocalDate.parse(it).format(format).uppercase(Locale.US) }.getOrNull()
+        }
+    }
+    Column(Modifier.fillMaxSize().background(CardWhite)) {
+        // The floating back button occupies the bottom 66 dp. Never scroll rows underneath it.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Heading(listOfNotNull(title, date).joinToString(" · "))
+            val seconds = ride.elapsedMs / 1000
+            val duration = String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+            val distance = ride.distanceM?.let {
+                String.format(Locale.US, "%.1f %s", it / (if (imperial) 1609.344 else 1000.0), if (imperial) "mi" else "km")
+            }
+            val time = stringResource(R.string.report_recording, duration)
+            Text(listOfNotNull(distance, time).joinToString("  ·  "), color = InkMuted,
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(ride.count.toString(), fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(stringResource(R.string.report_total), style = MaterialTheme.typography.labelMedium, color = InkMuted)
+            if (live) Text(stringResource(R.string.report_recent, ride.lastFive), color = KarooSlate)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                Rate(VehiclesPerHourDataType.format(ride.count, ride.elapsedMs), R.string.report_hour)
+                Rate(ride.density(imperial)?.let { String.format(Locale.US, "%.1f", it) } ?: "--",
+                    if (imperial) R.string.report_mile else R.string.report_km)
+            }
+            ride.busiestTen?.let {
+                val passes = if (it == 1) stringResource(R.string.report_one_pass) else stringResource(R.string.report_passes, it)
+                ReportRow(R.string.report_busiest, passes)
+            }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Heading(stringResource(R.string.report_speed))
+            SpeedRow(R.string.report_average, ride.averageMps, imperial)
+            ride.percentile85Mps?.let { SpeedRow(R.string.report_p85, it, imperial) }
+            SpeedRow(R.string.report_max, ride.maximumMps, imperial)
+        }
+        Box(Modifier.fillMaxWidth().height(66.dp).padding(start = 62.dp, end = 10.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.report_measured, ride.measured, ride.count), color = InkMuted,
+                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(text, color = KarooSlate, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp)
 }
 
 @Composable
@@ -91,9 +123,13 @@ private fun Rate(value: String, label: Int) {
 
 @Composable
 private fun SpeedRow(label: Int, value: Double?, imperial: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 0.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    ReportRow(label, value?.let { "${Units.speed(it, imperial)} ${Units.speedUnitLabel(imperial)}" } ?: "--")
+}
+
+@Composable
+private fun ReportRow(label: Int, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(label), color = Ink, style = MaterialTheme.typography.bodyMedium)
-        Text(value?.let { "${Units.speed(it, imperial)} ${Units.speedUnitLabel(imperial)}" } ?: "--",
-            color = Ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = Ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
     }
 }

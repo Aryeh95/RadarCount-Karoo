@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_RadarCount)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
