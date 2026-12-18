@@ -181,6 +181,8 @@ object ComboLayout {
         fit@ for (minCaption in 9 downTo 1) {
             for (sp in largest downTo 1) {
                 val s = sizesFor(sp, gapDp, minCaption)
+                // Keep the values larger than the captions when the tile is crowded.
+                if (minCaption > 1 && sp <= s.captionSp && plan.cells.any { it.caption != null }) break
                 val b = block(plan, s, density, measurer)
                 if (b.width <= roomW && b.bottom - b.top <= roomH) {
                     sizes = s
