@@ -13,9 +13,11 @@ object Units {
 
     fun metersToFeet(meters: Int): Int = (meters * FEET_PER_METER).roundToInt()
 
-    /** Distance with its unit and no space, as the fields show it: 45m or 148ft. */
-    fun distanceLabel(meters: Int, imperial: Boolean): String =
-        distanceValue(meters, imperial).toString() + if (imperial) "ft" else "m"
+    /** Distance with an optional unit and no space, as the fields show it: 45m or 148ft. */
+    fun distanceLabel(meters: Int, imperial: Boolean, showUnits: Boolean = true): String {
+        val digits = distanceValue(meters, imperial).toString()
+        return if (showUnits) digits + (if (imperial) "ft" else "m") else digits
+    }
 
     fun speedUnitLabel(useImperial: Boolean): String = if (useImperial) "mph" else "km/h"
 

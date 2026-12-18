@@ -35,8 +35,9 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
                 y * h - (bounds.top + bounds.bottom) / 2f, Paint.Align.CENTER, color)
         }
 
-        fun vehicleHeader(connected: Boolean) {
+        fun vehicleHeader(connected: Boolean, showIcons: Boolean) {
             val title = "VEHICLES"
+            if (!showIcons) return put(title, .5f, .125f, .96f)
             val px = minOf(label, w * .96f * label / (text.width(title, FieldFont.LABEL, label) + label * 1.2f))
             val iconSize = px.toInt().coerceAtLeast(1)
             val gap = px * .2f
@@ -55,12 +56,13 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             ink += Rect(icon.bounds)
         }
 
-        fun compactCount(count: Int, passed: Boolean) {
+        fun compactCount(count: Int, passed: Boolean, showIcons: Boolean) {
             // Center the whole footer. At the top keep the digits clear of the BACK badge.
             val side = (size * .25f).toInt()
             val inset = side + (side * .12f).toInt()
-            val x = if (passed) .5f + inset / (2f * w) else .5f
+            val x = if (passed && showIcons) .5f + inset / (2f * w) else .5f
             number(count.toString(), x, if (passed) .86f else .135f, .30f, .272f)
+            if (!showIcons) return
             val digits = ink.last()
             car(digits.left - inset, digits.centerY() - side / 2, side, colors.text)
         }
@@ -87,11 +89,11 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val idle = s.stage == Stage.CLEAR || s.stage == Stage.OFFLINE
         if (Part.COUNT in parts) {
             if (idle) number(s.count.toString(), .5f, .53f, .98f, .68f)
-            else compactCount(s.count, s.stage == Stage.PASSED)
+            else compactCount(s.count, s.stage == Stage.PASSED, s.showIcons)
         }
         if (idle) {
             if (Part.LABELS in parts) {
-                vehicleHeader(s.stage == Stage.CLEAR)
+                vehicleHeader(s.stage == Stage.CLEAR, s.showIcons)
                 put(when {
                     s.stage == Stage.OFFLINE -> "RADAR OFFLINE"
                     s.rate == "--" -> "PASSES"

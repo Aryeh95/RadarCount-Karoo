@@ -17,6 +17,7 @@ internal data class SmartRadar(
     val distanceLabel: String,
     val behind: Int,
     val threat: Int,
+    val showIcons: Boolean,
     val rate: String
 ) {
     fun motionFrom(old: SmartRadar?, enabled: Boolean = true): Motion = when {
@@ -59,7 +60,7 @@ internal data class SmartRadar(
                 (if (absolute) "" else "CLOSING ") + Units.speedUnitCaption(imperial),
                 Units.distanceUnitCaption(imperial),
                 if (s.showBehind) traffic?.vehicles ?: 0 else 0,
-                if (s.showBehind && s.trafficColors) traffic?.level ?: 0 else 0, rate)
+                if (s.showBehind && s.trafficColors) traffic?.level ?: 0 else 0, s.showDataIcons, rate)
         }
     }
 }

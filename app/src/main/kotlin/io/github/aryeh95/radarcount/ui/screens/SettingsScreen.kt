@@ -139,6 +139,10 @@ fun GeneralSettingsTab(repository: SettingsRepository) {
             current = settings.theme,
             labels = listOf(stringResource(R.string.settings_theme_auto), stringResource(R.string.settings_theme_light), stringResource(R.string.settings_theme_dark))
         ) { save(settings.copy(theme = it)) }
+        ToggleRow(stringResource(R.string.settings_data_icons), settings.showDataIcons) {
+            save(settings.copy(showDataIcons = it))
+        }
+        Hint(stringResource(R.string.settings_data_icons_hint))
         EnumDropdown(
             title = stringResource(R.string.settings_sensitivity),
             current = settings.sensitivity,
@@ -278,12 +282,18 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             SpeedModeDropdown(settings.speedMode) { save(settings.copy(speedMode = it)) }
             Hint(stringResource(R.string.settings_speed_hint))
             HeaderToggle(settings.speedHeader) { save(settings.copy(speedHeader = it)) }
+            ToggleRow(stringResource(R.string.settings_show_units), settings.showSpeedUnits) {
+                save(settings.copy(showSpeedUnits = it))
+            }
             PassHoldDropdown(settings.speedPassHold) { save(settings.copy(speedPassHold = it)) }
         }
 
         FieldCard(R.string.datatype_distance, R.string.datatype_distance_desc, R.drawable.ic_vehicle_distance, open == ClosestDistanceDataType.TYPE_ID, { toggle(ClosestDistanceDataType.TYPE_ID) }) {
             FieldPreviews(ClosestDistanceDataType.TYPE_ID, config(ClosestDistanceDataType.TYPE_ID), settings, listOf(null to approaching))
             HeaderToggle(settings.distanceHeader) { save(settings.copy(distanceHeader = it)) }
+            ToggleRow(stringResource(R.string.settings_show_units), settings.showDistanceUnits) {
+                save(settings.copy(showDistanceUnits = it))
+            }
         }
 
         FieldCard(R.string.traffic_summary, R.string.traffic_desc, R.drawable.ic_car, open == TrafficSummary.TYPE_ID, { toggle(TrafficSummary.TYPE_ID) }) {

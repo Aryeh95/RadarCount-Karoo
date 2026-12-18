@@ -115,6 +115,14 @@ class RenderOnDeviceTest {
         return listOf(
             Case("approaching", listOf(threat)),
             Case("clear", listOf(clear)),
+            Case("icons-off", listOf(threat.copy(settings = relative.copy(showDataIcons = false)))),
+            Case("icons-off-clear", listOf(clear.copy(settings = clear.settings.copy(showDataIcons = false)))),
+            Case("icons-off-classic", listOf(threat.copy(settings = all.copy(showDataIcons = false)))),
+            Case("units-off", listOf(threat.copy(settings = relative.copy(showSpeedUnits = false, showDistanceUnits = false)))),
+            Case("units-off-imperial", listOf(threat.copy(useImperial = true, settings = threat.settings.copy(
+                showSpeedUnits = false, showDistanceUnits = false, showDataIcons = false)))),
+            Case("pass-held-minimal", listOf(held.copy(useImperial = true, settings = hold.copy(
+                showSpeedUnits = false, showDataIcons = false)))),
             Case("held", listOf(threat, clear)),
             Case("no-radar", listOf(threat.copy(state = RadarStatus.Off, closingSpeedMps = null))),
             Case("imperial", listOf(threat.copy(useImperial = true))),
@@ -202,6 +210,17 @@ class RenderOnDeviceTest {
                     check(held != null) { "the pass is not held" }
                 }
                 val frame = inputs.map { type.renderForTest(context, it, size.config) }.last()
+                val sample = inputs.last()
+                frame.header?.let {
+                    check(it.image.glyphs.size == if (sample.settings.showDataIcons) 2 else 1)
+                }
+                if (case.name.startsWith("units-off") || case.name == "pass-held-minimal") {
+                    val withUnits = sample.copy(settings = sample.settings.copy(showSpeedUnits = true, showDistanceUnits = true))
+                    val changed = !frame.looksLike(type.renderForTest(context, withUnits, size.config))
+                    check(changed == (type is ApproachSpeedDataType || type is ClosestDistanceDataType)) {
+                        "Unit visibility changed the wrong fields"
+                    }
+                }
                 // Once per field and size: the name is the same in every state.
                 if (case === cases.first()) frame.header?.let {
                     val shrunk = if (it.labelSp < it.karooSp - 0.005f) ", shrunk to ${"%.0f".format(it.labelSp / it.karooSp * 100)}% to fit one line" else ""

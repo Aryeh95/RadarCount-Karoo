@@ -44,6 +44,9 @@ data class Settings(
     val speedMode: SpeedSetting = SpeedSetting.ABSOLUTE,
     /** How long the Vehicle Speed field keeps a passed car's speed. */
     val speedPassHold: PassHoldSetting = PassHoldSetting.OFF,
+    val showDataIcons: Boolean = true,
+    val showSpeedUnits: Boolean = true,
+    val showDistanceUnits: Boolean = true,
     /** The single fields' own header (icon and name). Off gives the value the whole tile. */
     val countHeader: Boolean = true,
     val speedHeader: Boolean = true,

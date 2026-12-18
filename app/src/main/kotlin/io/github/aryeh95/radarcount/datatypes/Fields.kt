@@ -75,7 +75,7 @@ private fun singleFrame(
     context: Context, config: ViewConfig, density: Float, settings: Settings, header: Header?, palette: FieldColors.Palette, iconColor: Int,
     value: (roomH: Int) -> FieldImage
 ): FieldFrame {
-    val top = header?.let { FieldHeader.draw(context, context.getString(it.label(settings)), it.icon, config, density, palette.text, iconColor) }
+    val top = header?.let { FieldHeader.draw(context, context.getString(it.label(settings)), it.icon, config, density, palette.text, iconColor, settings.showDataIcons) }
     // Keep the value clear of the tile's edge and rounded corners: the image is centred, so half of this lands below it.
     val inset = FieldBitmaps.layoutPx(VALUE_VERTICAL_INSET_DP, density)
     val roomH = (config.viewSize.second - (top?.image?.bitmap?.height ?: 0) - inset).coerceAtLeast(1)
@@ -104,10 +104,10 @@ private fun derive(input: FieldDataType.RenderInput, mode: SpeedSetting = SpeedS
         RadarCountExtension.toUserSpeedUnits(it, input.useImperial)
     }
     val absolute = input.closingSpeedMps?.let { Units.speed(it + input.riderSpeedMps, input.useImperial) }
-    val distance = traffic?.nearestM?.takeIf { it > 0 }?.let { Units.distanceLabel(it, input.useImperial) }
+    val distance = traffic?.nearestM?.takeIf { it > 0 }?.let { Units.distanceLabel(it, input.useImperial, input.settings.showDistanceUnits) }
     val showsAbsolute = mode == SpeedSetting.ABSOLUTE
     return Derived(
-        tracked, relative, absolute, Units.speedUnitLabel(input.useImperial), distance, traffic?.vehicles ?: 0,
+        tracked, relative, absolute, if (input.settings.showSpeedUnits) Units.speedUnitLabel(input.useImperial) else "", distance, traffic?.vehicles ?: 0,
         shownSpeed = if (showsAbsolute) absolute else relative,
         showsAbsolute = showsAbsolute
     )
@@ -178,7 +178,7 @@ class ApproachSpeedDataType(
             }
             // A held speed is always marked PASSED: grey alone may not read in sunlight.
             val tag = if (held != null) context.getString(R.string.speed_tag_passed) else null
-            // Laid out for a speed with its unit, so "--" and a speed sit alike and the p of mph hangs below.
+            // Reserve space for the suffix only when shown, even while displaying placeholders.
             return valueFrame(context, config, density, input.settings, header, text, tag, dim = held != null, layoutSample = "88${d.unit}")
         }
     }
@@ -239,7 +239,7 @@ class ClosestDistanceDataType(
             if (!input.connected) return noRadarFrame(context, config, density, input.settings, header)
             return valueFrame(
                 context, config, density, input.settings, header, derive(input).distance ?: "--",
-                layoutSample = Units.distanceLabel(888, input.useImperial)
+                layoutSample = Units.distanceLabel(888, input.useImperial, input.settings.showDistanceUnits)
             )
         }
     }
@@ -306,7 +306,7 @@ class ComboDataType(
                 passed = passed
             )
             val s = input.settings
-            val image = FieldBitmaps.combo(context, plan, config, density, FieldColors.palette(context, s.theme), header = s.comboHeader)
+            val image = FieldBitmaps.combo(context, plan, config, density, FieldColors.palette(context, s.theme), header = s.comboHeader, showIcon = s.showDataIcons)
             // Developer aid: tint the whole view so where the host really puts it shows.
             return FieldViews.tile(context, image, tint = if (s.debugFieldBounds) FieldColors.DEBUG_TINT else null)
         }

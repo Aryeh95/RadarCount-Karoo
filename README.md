@@ -121,6 +121,7 @@ Ride statistics always start from zero even if you keep a running count.
 | Setup tab | Options |
 |-----------|---------|
 | Units | Karoo profile (default), metric or imperial |
+| Data icons | Show icons in field headers and beside the smart Radar count. On by default, independent of Karoo’s own Data Icons setting. |
 | Field colours | Match the device (default), light or dark |
 | Count sensitivity | Strict, Normal (default) or Relaxed: a car counts once it comes within 6, 9 or 12 m of you before it leaves the radar. Normal matches mybiketraffic.com. |
 | Reset count when a ride starts | On by default. Off keeps a running total across rides. |
@@ -131,8 +132,11 @@ the size it last had on your ride page, together with its settings:
 | Field | Settings |
 |-------|----------|
 | Radar | Absolute or relative speed; what it shows with the road clear and with a car on the radar; the small count; the header; the captions, or units after the digits; speed after a pass. |
-| Vehicle Speed | Absolute or relative speed; the header; speed after a pass. |
-| Vehicles, Vehicle Distance, Vehicles per Hour | The header. |
+| Vehicle Speed | Choose absolute or relative speed, show the header or units, and set how long to show a passed vehicle’s speed. |
+| Vehicle Distance | Show the header or units independently. |
+| Vehicles, Vehicles per Hour | The header. |
+
+**Show units** defaults to on in both fields. Turning it off hides the suffix while keeping the conversion selected in Setup. The Radar field and ride report keep their own unit labels.
 
 Turning a header off gives the value the whole field.
 

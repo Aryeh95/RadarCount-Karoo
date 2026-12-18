@@ -69,7 +69,7 @@ object FieldHeader {
      * left-aligned names with it at the right, centred names centred in the
      * room right of the icon.
      */
-    fun draw(context: Context, label: String, iconRes: Int, config: ViewConfig, density: Float, color: Int, iconColor: Int): HeaderImage {
+    fun draw(context: Context, label: String, iconRes: Int, config: ViewConfig, density: Float, color: Int, iconColor: Int, showIcon: Boolean): HeaderImage {
         val text = FieldText()
         val upper = label.uppercase()
         val w = config.viewSize.first.coerceAtLeast(1)
@@ -77,9 +77,9 @@ object FieldHeader {
         val karooSp = karooSp(config)
         // As the Karoo sizes its header: whole px, the icon as tall as the name's size in dp.
         val side = ((if (config.gridSize.first <= 20) SIDE_NARROW_DP else SIDE_DP) * density).toInt() + layoutPx(INSET_DP, density)
-        val iconPx = (karooSp * density).toInt()
-        val gapPx = (max(2, (karooSp * 0.2f).toInt()) * density).toInt()
-        val marginPx = layoutPx(LABEL_MARGIN_DP, density)
+        val iconPx = if (showIcon) (karooSp * density).toInt() else 0
+        val gapPx = if (showIcon) (max(2, (karooSp * 0.2f).toInt()) * density).toInt() else 0
+        val marginPx = if (showIcon) layoutPx(LABEL_MARGIN_DP, density) else 0
         val room = (w - 2 * side - iconPx - gapPx - marginPx).toFloat()
 
         // The Karoo's size, or just small enough for one line.
@@ -102,12 +102,16 @@ object FieldHeader {
 
         val bitmap = FieldBitmaps.newBitmap(w, h)
         val canvas = Canvas(bitmap)
-        val icon = checkNotNull(context.getDrawable(iconRes)).mutate()
-        icon.setTint(iconColor)
-        icon.setBounds(iconLeft, iconTop, iconLeft + iconPx, iconTop + iconPx)
-        icon.draw(canvas)
-        val name = text.draw(canvas, upper, FieldFont.LABEL, sizePx, x, baseline, align, color)
-        return HeaderImage(FieldImage(bitmap, listOf(Rect(icon.bounds), name)), upper, sizePx / density, karooSp)
+        val ink = mutableListOf<Rect>()
+        if (showIcon) {
+            val icon = checkNotNull(context.getDrawable(iconRes)).mutate()
+            icon.setTint(iconColor)
+            icon.setBounds(iconLeft, iconTop, iconLeft + iconPx, iconTop + iconPx)
+            icon.draw(canvas)
+            ink += Rect(icon.bounds)
+        }
+        ink += text.draw(canvas, upper, FieldFont.LABEL, sizePx, x, baseline, align, color)
+        return HeaderImage(FieldImage(bitmap, ink), upper, sizePx / density, karooSp)
     }
 
     /** [dp] as Android sizes it in a layout: rounded to whole px. */

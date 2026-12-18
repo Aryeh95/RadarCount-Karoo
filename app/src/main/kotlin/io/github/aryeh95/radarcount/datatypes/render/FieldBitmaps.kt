@@ -51,7 +51,7 @@ object FieldBitmaps {
      * left if the host's view is taller than the tile it reported.
      * Transparent where nothing is drawn.
      */
-    fun combo(context: Context, plan: ComboLayout.Plan, config: ViewConfig, density: Float, palette: FieldColors.Palette, header: Boolean): ComboImage {
+    fun combo(context: Context, plan: ComboLayout.Plan, config: ViewConfig, density: Float, palette: FieldColors.Palette, header: Boolean, showIcon: Boolean): ComboImage {
         val w = config.viewSize.first.coerceAtLeast(1)
         val h = config.viewSize.second.coerceAtLeast(1)
         val text = FieldText()
@@ -76,7 +76,7 @@ object FieldBitmaps {
         }
         val strip = if (header) {
             val b = newBitmap(w, headerPx)
-            FieldImage(b, drawHeader(context, Canvas(b), text, w, headerPx.toFloat(), density, palette.text))
+            FieldImage(b, drawHeader(context, Canvas(b), text, w, headerPx.toFloat(), density, palette.text, showIcon))
         } else {
             null
         }
@@ -84,17 +84,19 @@ object FieldBitmaps {
     }
 
     /** Icon and RADAR centred in a strip [headerPx] tall. */
-    private fun drawHeader(context: Context, canvas: Canvas, text: FieldText, width: Int, headerPx: Float, density: Float, color: Int): List<Rect> {
+    private fun drawHeader(context: Context, canvas: Canvas, text: FieldText, width: Int, headerPx: Float, density: Float, color: Int, showIcon: Boolean): List<Rect> {
         val iconPx = (HEADER_ICON_DP * density).roundToInt()
         val gapPx = HEADER_ICON_GAP_DP * density
         val sizePx = HEADER_SP * density
+        val baseline = (headerPx + text.bandHeight(FieldFont.HEADER) * sizePx) / 2
+        if (!showIcon) return listOf(text.draw(canvas, HEADER_TEXT, FieldFont.HEADER, sizePx,
+            width / 2f, baseline, Paint.Align.CENTER, color))
         val left = ((width - (iconPx + gapPx + text.width(HEADER_TEXT, FieldFont.HEADER, sizePx))) / 2).roundToInt()
         val iconTop = ((headerPx - iconPx) / 2).roundToInt()
         val icon = checkNotNull(context.getDrawable(R.drawable.ic_radar)).mutate()
         icon.setTint(FieldColors.RADAR_HEADER_GREEN)
         icon.setBounds(left, iconTop, left + iconPx, iconTop + iconPx)
         icon.draw(canvas)
-        val baseline = (headerPx + text.bandHeight(FieldFont.HEADER) * sizePx) / 2
         val label = text.draw(canvas, HEADER_TEXT, FieldFont.HEADER, sizePx, left + iconPx + gapPx, baseline, Paint.Align.LEFT, color)
         return listOf(Rect(icon.bounds), label)
     }
