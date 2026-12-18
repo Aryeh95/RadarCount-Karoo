@@ -34,12 +34,24 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val canvas = Canvas(bitmap)
         val ink = mutableListOf<Rect>()
 
-        fun put(value: String, x: Float, y: Float, width: Float, px: Float = label,
-                color: Int = colors.label, font: FieldFont = FieldFont.LABEL) {
+        private fun fittedSize(value: String, width: Float, px: Float, font: FieldFont): Float {
             val room = (w * width - 5).coerceAtLeast(1f)
-            val actual = px * minOf(1f, room / text.width(value, font, px).coerceAtLeast(1f))
-            val bounds = text.ink(value, font, actual)
-            ink += text.draw(canvas, value, font, actual, x * w,
+            return px * minOf(1f, room / text.width(value, font, px).coerceAtLeast(1f))
+        }
+
+        fun captionSize(speed: String, distance: String) = minOf(
+            fittedSize(speed, speedCaptionWidth, label, FieldFont.LABEL),
+            fittedSize(distance, .48f, label, FieldFont.LABEL)
+        )
+
+        fun put(value: String, x: Float, y: Float, width: Float, px: Float = label,
+                color: Int = colors.label, font: FieldFont = FieldFont.LABEL) =
+            drawText(value, x, y, fittedSize(value, width, px, font), color, font)
+
+        fun drawText(value: String, x: Float, y: Float, px: Float,
+                     color: Int = colors.label, font: FieldFont = FieldFont.LABEL) {
+            val bounds = text.ink(value, font, px)
+            ink += text.draw(canvas, value, font, px, x * w,
                 y * h - (bounds.top + bounds.bottom) / 2f, Paint.Align.CENTER, color)
         }
 
@@ -120,13 +132,17 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         // Keep both readings aligned when only the speed type remains.
         val valueY = if (s.hasCaptions) .735f else .62f
         val scale = if (s.hasCaptions) .47f else .57f
+        val valueWidth = if (s.hasCaptions) .48f else .44f
+        // Measure the pair together even when a transition draws only one column.
+        val speedTitle = speedCaption(s.speedLabel)
+        val captionPx = if (s.hasCaptions) captionSize(speedTitle, s.distanceLabel) else label
         if (Part.SPEED in parts) {
-            if (s.speedLabel.isNotEmpty()) put(speedCaption(s.speedLabel), .25f, .385f, speedCaptionWidth)
-            number(s.speed, .25f, valueY, .48f, scale)
+            if (speedTitle.isNotEmpty()) drawText(speedTitle, .25f, .385f, captionPx)
+            number(s.speed, .25f, valueY, valueWidth, scale)
         }
         if (Part.RANGE in parts) {
-            if (s.distanceLabel.isNotEmpty()) put(s.distanceLabel, .75f, .385f, .48f)
-            number(s.distance, .75f, valueY, .48f, scale)
+            if (s.distanceLabel.isNotEmpty()) drawText(s.distanceLabel, .75f, .385f, captionPx)
+            number(s.distance, .75f, valueY, valueWidth, scale)
             canvas.drawRect(w / 2f - 1, h * .316f, w / 2f + 1, h * .93f, Paint().apply { color = colors.label })
         }
         if (Part.LABELS in parts && s.behind > 1) {

@@ -120,6 +120,7 @@ class RenderOnDeviceTest {
             Case("vehicle-prefix", listOf(threat.copy(settings = threat.settings.copy(showRadarSpeedType = true, showSpeedType = true)))),
             Case("single-car", listOf(threat.copy(state = RadarStatus.Live(level = 3, vehicles = 1, nearestM = 28)))),
             Case("early-ride", listOf(clear.copy(rideTimeMs = 120_000))),
+            Case("radar-digits-imperial", listOf(threat.copy(useImperial = true, settings = threat.settings.copy(showRadarUnits = false)))),
             Case("radar-digits", listOf(threat.copy(settings = threat.settings.copy(showRadarUnits = false)))),
             Case("radar-closing", listOf(threat.copy(settings = relative.copy(showRadarUnits = false)))),
             Case("pass-held-radar-digits", listOf(held.copy(settings = hold.copy(showRadarUnits = false)))),
@@ -221,6 +222,13 @@ class RenderOnDeviceTest {
                 val sample = inputs.last()
                 frame.header?.let {
                     check(it.image.glyphs.size == if (sample.settings.showDataIcons) 2 else 1)
+                }
+                if (case.name == "radar-digits-imperial" && type is ComboDataType) {
+                    val width = size.config.viewSize.first
+                    val digits = frame.images.values.single().glyphs.filter { it.centerY() > size.config.viewSize.second / 2 }
+                    check(digits.size == 2 && digits[0].right <= width * .48f && digits[1].left >= width * .52f) {
+                        "Insufficient space around the divider at width $width"
+                    }
                 }
                 if (case.name == "single-car" && type is ComboDataType) {
                     val hidden = sample.copy(settings = sample.settings.copy(showBehind = false))
