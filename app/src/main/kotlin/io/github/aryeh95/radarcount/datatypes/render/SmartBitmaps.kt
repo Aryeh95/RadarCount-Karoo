@@ -55,13 +55,14 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             ink += Rect(icon.bounds)
         }
 
-        fun compactCount(count: Int, y: Float) {
-            // Keep the digits on the animation pivot and follow their measured left edge.
-            number(count.toString(), .5f, y, .30f, .272f)
+        fun compactCount(count: Int, passed: Boolean) {
+            // Center the whole footer. At the top keep the digits clear of the BACK badge.
+            val side = (size * .25f).toInt()
+            val inset = side + (side * .12f).toInt()
+            val x = if (passed) .5f + inset / (2f * w) else .5f
+            number(count.toString(), x, if (passed) .86f else .135f, .30f, .272f)
             val digits = ink.last()
-            val side = minOf((size * .25f).toInt(), digits.height() * 5 / 4)
-            val left = digits.left - side - (side * .12f).toInt()
-            car(left, digits.centerY() - side / 2, side, colors.text)
+            car(digits.left - inset, digits.centerY() - side / 2, side, colors.text)
         }
 
         fun number(value: String, x: Float, y: Float, width: Float, scale: Float, color: Int = colors.text) =
@@ -86,7 +87,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
         val idle = s.stage == Stage.CLEAR || s.stage == Stage.OFFLINE
         if (Part.COUNT in parts) {
             if (idle) number(s.count.toString(), .5f, .53f, .98f, .68f)
-            else compactCount(s.count, if (s.stage == Stage.PASSED) .86f else .135f)
+            else compactCount(s.count, s.stage == Stage.PASSED)
         }
         if (idle) {
             if (Part.LABELS in parts) {
