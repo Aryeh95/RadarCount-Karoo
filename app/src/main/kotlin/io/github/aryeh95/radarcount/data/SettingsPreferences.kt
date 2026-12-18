@@ -20,7 +20,9 @@ internal object SettingsPreferences {
     private val KEY_COMBO_SPEED_MODE = stringPreferencesKey("combo_speed_mode")
     private val KEY_SPEED_PASS_HOLD = stringPreferencesKey("speed_pass_hold")
     private val KEY_DATA_ICONS = booleanPreferencesKey("show_data_icons")
+    private val KEY_RADAR_SPEED_TYPE = booleanPreferencesKey("show_radar_speed_type")
     private val KEY_RADAR_UNITS = booleanPreferencesKey("show_radar_units")
+    private val KEY_SPEED_TYPE = booleanPreferencesKey("show_speed_type")
     private val KEY_SPEED_UNITS = booleanPreferencesKey("show_speed_units")
     private val KEY_DISTANCE_UNITS = booleanPreferencesKey("show_distance_units")
     private val KEY_COUNT_HEADER = booleanPreferencesKey("count_header")
@@ -59,7 +61,9 @@ internal object SettingsPreferences {
         comboSpeedMode = (p[KEY_COMBO_SPEED_MODE] ?: p[KEY_LEGACY_SPEED]).enumOr(SpeedSetting.ABSOLUTE),
         speedPassHold = p[KEY_SPEED_PASS_HOLD].enumOr(PassHoldSetting.OFF),
         showDataIcons = p[KEY_DATA_ICONS] ?: true,
+        showRadarSpeedType = p[KEY_RADAR_SPEED_TYPE] ?: false,
         showRadarUnits = p[KEY_RADAR_UNITS] ?: true,
+        showSpeedType = p[KEY_SPEED_TYPE] ?: false,
         showSpeedUnits = p[KEY_SPEED_UNITS] ?: true,
         showDistanceUnits = p[KEY_DISTANCE_UNITS] ?: true,
         countHeader = p[KEY_COUNT_HEADER] ?: true,
@@ -108,7 +112,9 @@ internal object SettingsPreferences {
         p.remove(KEY_LEGACY_SPEED)
         p[KEY_SPEED_PASS_HOLD] = settings.speedPassHold.name
         p[KEY_DATA_ICONS] = settings.showDataIcons
+        p[KEY_RADAR_SPEED_TYPE] = settings.showRadarSpeedType
         p[KEY_RADAR_UNITS] = settings.showRadarUnits
+        p[KEY_SPEED_TYPE] = settings.showSpeedType
         p[KEY_SPEED_UNITS] = settings.showSpeedUnits
         p[KEY_DISTANCE_UNITS] = settings.showDistanceUnits
         p[KEY_COUNT_HEADER] = settings.countHeader

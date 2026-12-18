@@ -58,11 +58,11 @@ internal data class SmartRadar(
             val distance = traffic?.nearestM?.takeIf { it > 0 }?.let { Units.distanceValue(it, imperial) }
             val rate = if (stage == Stage.CLEAR)
                 VehiclesPerHourDataType.format(input.stats.count, input.rideTimeMs) else "--"
-            val speedLabel = when {
-                !s.showRadarUnits -> if (absolute) "" else "CLOSING"
-                absolute -> Units.speedUnitCaption(imperial)
-                else -> "CLOSING ${Units.speedUnitCaption(imperial)}"
-            }
+            val unit = if (s.showRadarUnits) Units.speedUnitCaption(imperial) else ""
+            val speedLabel = if (s.showRadarSpeedType) {
+                val type = if (absolute) "VEHICLE" else "RELATIVE"
+                if (unit.isEmpty()) type else "$type $unit"
+            } else unit
             return SmartRadar(stage, input.passCount, speed?.toString() ?: "--", distance?.toString() ?: "--",
                 speedLabel, if (s.showRadarUnits) Units.distanceUnitCaption(imperial) else "",
                 if (s.showBehind) traffic?.vehicles ?: 0 else 0,

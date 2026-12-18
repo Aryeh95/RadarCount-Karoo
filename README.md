@@ -139,7 +139,9 @@ the size it last had on your ride page, together with its settings:
 | Vehicle Distance | Show the header or units independently. |
 | Vehicles, Vehicles per Hour | The header. |
 
-**Show units** defaults to on and can be set independently in Smart Radar, Vehicle Speed and Vehicle Distance. Turning it off hides speed and distance units without changing the conversion selected in Setup. Smart Radar keeps the CLOSING and PASSED labels and the hourly rate. The classic layout and ride report are unaffected.
+**Show units** defaults to on and can be set independently in Smart Radar, Vehicle Speed and Vehicle Distance. Turning it off hides speed and distance units without changing the conversion selected in Setup. Smart Radar keeps the PASSED label and the hourly rate. The classic layout and ride report are unaffected.
+
+**Show speed type** is off by default. Vehicle Speed shows SPEED and Smart Radar shows MPH or KPH. Enable it separately in each field to prefix the label with VEHICLE or RELATIVE. With units hidden, Smart Radar shows just the selected type if enabled.
 
 Turning a header off gives the value the whole field.
 

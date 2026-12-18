@@ -20,8 +20,14 @@ class SmartRadarTest {
                 val sample = input.copy(useImperial = imperial, settings = settings)
                 val shown = SmartRadar.of(sample, 1100)
                 val hidden = SmartRadar.of(sample.copy(settings = settings.copy(showRadarUnits = false)), 1100)
-                val qualifier = if (mode == SpeedSetting.RELATIVE) "CLOSING" else ""
-                assertThat(hidden).isEqualTo(shown.copy(speedLabel = qualifier, distanceLabel = ""))
+                assertThat(shown.speedLabel).isEqualTo(if (imperial) "MPH" else "KPH")
+                assertThat(hidden).isEqualTo(shown.copy(speedLabel = "", distanceLabel = ""))
+                val type = if (mode == SpeedSetting.RELATIVE) "RELATIVE" else "VEHICLE"
+                val typed = settings.copy(showRadarSpeedType = true)
+                assertThat(SmartRadar.of(sample.copy(settings = typed), 1100))
+                    .isEqualTo(shown.copy(speedLabel = "$type ${shown.speedLabel}"))
+                assertThat(SmartRadar.of(sample.copy(settings = typed.copy(showRadarUnits = false)), 1100))
+                    .isEqualTo(hidden.copy(speedLabel = type))
                 assertThat(hidden.motionFrom(shown)).isEqualTo(Motion.NONE)
             }
         }

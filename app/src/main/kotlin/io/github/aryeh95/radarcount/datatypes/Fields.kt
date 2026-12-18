@@ -150,11 +150,13 @@ class ApproachSpeedDataType(
 
     companion object {
         const val TYPE_ID = "approach-speed"
-        // Absolute, the default, is plain VEHICLE SPEED; relative says so in the header.
-        private val header = Header(
-            R.drawable.ic_speed,
-            { if (it.speedMode == SpeedSetting.RELATIVE) R.string.header_speed_rel else R.string.datatype_speed }
-        ) { it.speedHeader }
+        private val header = Header(R.drawable.ic_speed, {
+            when {
+                !it.showSpeedType -> R.string.header_speed
+                it.speedMode == SpeedSetting.RELATIVE -> R.string.settings_speed_relative
+                else -> R.string.settings_speed_absolute
+            }
+        }) { it.speedHeader }
 
         /** The pass whose speed shows at [nowMs] in place of a live one, or null. */
         internal fun held(input: RenderInput, nowMs: Long): TargetTracker.Pass? {

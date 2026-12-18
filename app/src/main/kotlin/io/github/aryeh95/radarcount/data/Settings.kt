@@ -40,12 +40,14 @@ data class Settings(
     val units: UnitsSetting = UnitsSetting.AUTO,
     val theme: ThemeSetting = ThemeSetting.AUTO,
     val sensitivity: SensitivitySetting = SensitivitySetting.NORMAL,
-    /** Which speed the Vehicle Speed field shows; relative is named in its header (VEHICLE REL SPEED). */
+    /** Which speed the Vehicle Speed field shows; the optional prefix names that choice. */
     val speedMode: SpeedSetting = SpeedSetting.ABSOLUTE,
     /** How long the Vehicle Speed field keeps a passed car's speed. */
     val speedPassHold: PassHoldSetting = PassHoldSetting.OFF,
     val showDataIcons: Boolean = true,
+    val showRadarSpeedType: Boolean = false,
     val showRadarUnits: Boolean = true,
+    val showSpeedType: Boolean = false,
     val showSpeedUnits: Boolean = true,
     val showDistanceUnits: Boolean = true,
     /** The single fields' own header (icon and name). Off gives the value the whole tile. */

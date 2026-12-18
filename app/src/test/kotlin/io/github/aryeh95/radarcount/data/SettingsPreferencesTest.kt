@@ -13,7 +13,9 @@ class SettingsPreferencesTest {
         val p = mutablePreferencesOf()
         val defaults = SettingsPreferences.read(p)
         assertThat(defaults.showDataIcons && defaults.showRadarUnits && defaults.showSpeedUnits && defaults.showDistanceUnits).isTrue()
-        for (s in listOf(defaults.copy(showDataIcons = false), defaults.copy(showSpeedUnits = false),
+        assertThat(defaults.showSpeedType || defaults.showRadarSpeedType).isFalse()
+        for (s in listOf(defaults.copy(showSpeedType = true), defaults.copy(showRadarSpeedType = true),
+            defaults.copy(showDataIcons = false), defaults.copy(showSpeedUnits = false),
             defaults.copy(showDistanceUnits = false), defaults.copy(showRadarUnits = false), defaults)) {
             SettingsPreferences.write(p, s)
             assertThat(SettingsPreferences.read(p)).isEqualTo(s)

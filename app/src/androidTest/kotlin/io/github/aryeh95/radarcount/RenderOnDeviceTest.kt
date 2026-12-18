@@ -104,7 +104,7 @@ class RenderOnDeviceTest {
         val all = threat.settings.copy(smartLayout = false, comboIdle = ComboIdleSetting.ALL, comboActive = ComboActiveSetting.ALL)
         val bare = threat.settings.copy(smartLayout = false, comboHeader = false, comboCaptions = false)
         val glued = threat.settings.copy(comboUnitsInCaptions = false)
-        val relative = threat.settings.copy(speedMode = SpeedSetting.RELATIVE, comboSpeedMode = SpeedSetting.RELATIVE)
+        val relative = threat.settings.copy(showSpeedType = true, showRadarSpeedType = true, speedMode = SpeedSetting.RELATIVE, comboSpeedMode = SpeedSetting.RELATIVE)
         // A car that closed at 20 m/s on a rider doing 7 m/s, held for 10 s in both fields. Its time
         // is set when each case is rendered, so the hold has not run out by then.
         val hold = threat.settings.copy(speedPassHold = PassHoldSetting.S10, comboPassHold = PassHoldSetting.S10)
@@ -115,6 +115,7 @@ class RenderOnDeviceTest {
         return listOf(
             Case("approaching", listOf(threat)),
             Case("clear", listOf(clear)),
+            Case("vehicle-prefix", listOf(threat.copy(settings = threat.settings.copy(showRadarSpeedType = true, showSpeedType = true)))),
             Case("single-car", listOf(threat.copy(state = RadarStatus.Live(level = 3, vehicles = 1, nearestM = 28)))),
             Case("early-ride", listOf(clear.copy(rideTimeMs = 120_000))),
             Case("radar-digits", listOf(threat.copy(settings = threat.settings.copy(showRadarUnits = false)))),
@@ -132,7 +133,7 @@ class RenderOnDeviceTest {
             Case("no-radar", listOf(threat.copy(state = RadarStatus.Off, closingSpeedMps = null))),
             Case("imperial", listOf(threat.copy(useImperial = true))),
             Case("absolute", listOf(threat.copy(settings = threat.settings.copy(speedMode = SpeedSetting.ABSOLUTE, comboSpeedMode = SpeedSetting.ABSOLUTE)))),
-            // Relative speed: Vehicle Speed's header reads VEHICLE REL SPEED, the longest field name.
+            // Relative speed: Vehicle Speed's header reads RELATIVE SPEED, the longest field name.
             Case("relative", listOf(threat.copy(settings = relative))),
             Case("relative-clear", listOf(clear.copy(settings = relative))),
             Case("relative-imperial", listOf(threat.copy(useImperial = true, settings = relative))),
@@ -164,7 +165,7 @@ class RenderOnDeviceTest {
             Case("pass-held-fast-imperial", listOf(fast.copy(useImperial = true))),
             Case("pass-held-fast-all-imperial", listOf(fast.copy(useImperial = true, settings = fast.settings.copy(comboIdle = ComboIdleSetting.ALL, comboActive = ComboActiveSetting.ALL)))),
             Case("pass-held-dark", listOf(held.copy(settings = hold.copy(theme = ThemeSetting.DARK)))),
-            // A held speed in relative mode, under the VEHICLE REL SPEED header.
+            // A held speed in relative mode, under the RELATIVE SPEED header.
             Case("pass-held-relative", listOf(held.copy(settings = hold.copy(speedMode = SpeedSetting.RELATIVE, comboSpeedMode = SpeedSetting.RELATIVE)))),
         )
     }

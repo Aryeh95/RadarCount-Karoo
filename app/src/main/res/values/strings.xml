@@ -19,8 +19,8 @@
     <string name="combo_speed_abs">ABS SPEED</string>
     <string name="combo_vehicles">VEHICLES</string>
     <string name="speed_tag_passed">PASSED</string>
-    <!-- The Vehicle Speed header when it shows relative speed; absolute, the default, uses the plain field name. -->
-    <string name="header_speed_rel">Vehicle Rel Speed</string>
+    <string name="header_speed">Speed</string>
+    <string name="settings_speed_prefix">Show speed type</string>
     <string name="combo_speed_passed">PASSED</string>
     <string name="field_no_radar">NO RADAR</string>
 
@@ -44,10 +44,9 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_speed">Speed shown</string>
-    <string name="settings_speed_relative">Closing speed</string>
+    <string name="settings_speed_relative">Relative speed</string>
     <string name="settings_speed_absolute">Vehicle speed</string>
-    <string name="settings_speed_hint">Vehicle speed includes your own speed. Closing speed shows how fast the gap is shrinking.</string>
-    <string name="settings_combo_speed_hint">Vehicle speed includes your own speed. Closing speed shows how fast the gap is shrinking.</string>
+    <string name="settings_speed_hint">Vehicle speed is the car\'s speed on the road. Relative speed is how fast the gap between you and the car is shrinking.</string>
     <string name="settings_pass_hold">Show speed after a pass</string>
     <string name="settings_pass_hold_off">Off</string>
     <string name="settings_pass_hold_3">3 s</string>

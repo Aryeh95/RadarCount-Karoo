@@ -109,7 +109,7 @@ internal class SmartBitmaps(config: ViewConfig, private val colors: FieldColors.
             if (Part.SPEED in parts) number(s.speed, .5f, .47f, .95f, .57f, colors.held)
             return
         }
-        // Keep both readings aligned when only the closing-speed qualifier remains.
+        // Keep both readings aligned when only the speed type remains.
         val valueY = if (s.hasCaptions) .735f else .62f
         val scale = if (s.hasCaptions) .47f else .57f
         if (Part.SPEED in parts) {
