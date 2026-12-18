@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
+import android.view.View
+import androidx.core.view.doOnPreDraw
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -62,7 +64,18 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_RadarCount)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Some Karoo launch paths show only the system splash background.
+        // Draw a lightweight first frame before Compose initializes, without a timer.
+        val splash = View(this).apply { setBackgroundResource(R.drawable.launch_background) }
+        setContentView(splash)
+        splash.doOnPreDraw {
+            splash.post {
+                if (!isFinishing && !isDestroyed) showMainScreen()
+            }
+        }
+    }
 
+    private fun showMainScreen() {
         setContent {
             RadarCountTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
