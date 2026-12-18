@@ -44,7 +44,11 @@ data class Settings(
     val speedMode: SpeedSetting = SpeedSetting.ABSOLUTE,
     /** How long the Vehicle Speed field keeps a passed car's speed. */
     val speedPassHold: PassHoldSetting = PassHoldSetting.OFF,
-    val showDataIcons: Boolean = true,
+    val radarIcon: Boolean = true,
+    val countIcon: Boolean = true,
+    val speedIcon: Boolean = true,
+    val distanceIcon: Boolean = true,
+    val rateIcon: Boolean = true,
     val showRadarSpeedType: Boolean = false,
     val showRadarUnits: Boolean = true,
     val showSpeedType: Boolean = false,

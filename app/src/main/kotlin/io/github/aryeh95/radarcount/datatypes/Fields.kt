@@ -19,14 +19,13 @@ import io.github.aryeh95.radarcount.engine.Units
 import io.hammerhead.karooext.models.ViewConfig
 import kotlin.math.roundToInt
 
-/**
- * A single field's header: its name and icon as registered with the Karoo
- * (extension_info.xml), and the setting that turns it off.
- */
-/** A single field's header: its name (which may depend on the settings), icon, and whether it shows. */
-private class Header(val icon: Int, val label: (Settings) -> Int, val shown: (Settings) -> Boolean) {
-    constructor(label: Int, icon: Int, shown: (Settings) -> Boolean) : this(icon, { label }, shown)
-}
+/** A header may be hidden entirely or shown without its icon. */
+private class Header(
+    val icon: Int,
+    val showIcon: (Settings) -> Boolean,
+    val shown: (Settings) -> Boolean,
+    val label: (Settings) -> Int
+)
 
 /**
  * A single field: its own header in the Karoo's style (see FieldHeader),
@@ -75,7 +74,7 @@ private fun singleFrame(
     context: Context, config: ViewConfig, density: Float, settings: Settings, header: Header?, palette: FieldColors.Palette, iconColor: Int,
     value: (roomH: Int) -> FieldImage
 ): FieldFrame {
-    val top = header?.let { FieldHeader.draw(context, context.getString(it.label(settings)), it.icon, config, density, palette.text, iconColor, settings.showDataIcons) }
+    val top = header?.let { FieldHeader.draw(context, context.getString(it.label(settings)), it.icon, config, density, palette.text, iconColor, it.showIcon(settings)) }
     // Keep the value clear of the tile's edge and rounded corners: the image is centred, so half of this lands below it.
     val inset = FieldBitmaps.layoutPx(VALUE_VERTICAL_INSET_DP, density)
     val roomH = (config.viewSize.second - (top?.image?.bitmap?.height ?: 0) - inset).coerceAtLeast(1)
@@ -120,7 +119,7 @@ class VehicleCountDataType(
 
     companion object {
         const val TYPE_ID = "vehicle-count"
-        private val header = Header(R.string.datatype_count, R.drawable.ic_car) { it.countHeader }
+        private val header = Header(R.drawable.ic_car, Settings::countIcon, Settings::countHeader) { R.string.datatype_count }
 
         /** The field for [input]. Shared with the settings preview, which shows exactly these pixels. */
         fun render(context: Context, input: RenderInput, config: ViewConfig, density: Float): FieldFrame {
@@ -150,13 +149,13 @@ class ApproachSpeedDataType(
 
     companion object {
         const val TYPE_ID = "approach-speed"
-        private val header = Header(R.drawable.ic_speed, {
+        private val header = Header(R.drawable.ic_speed, Settings::speedIcon, Settings::speedHeader) {
             when {
                 !it.showSpeedType -> R.string.header_speed
                 it.speedMode == SpeedSetting.RELATIVE -> R.string.settings_speed_relative
                 else -> R.string.settings_speed_absolute
             }
-        }) { it.speedHeader }
+        }
 
         /** The pass whose speed shows at [nowMs] in place of a live one, or null. */
         internal fun held(input: RenderInput, nowMs: Long): TargetTracker.Pass? {
@@ -205,7 +204,7 @@ class VehiclesPerHourDataType(
         const val TYPE_ID = "vehicles-per-hour"
         /** Below this much recording time the rate swings wildly, so show nothing. */
         private const val MIN_RIDE_MS = 600_000L
-        private val header = Header(R.string.datatype_rate, R.drawable.ic_car) { it.rateHeader }
+        private val header = Header(R.drawable.ic_car, Settings::rateIcon, Settings::rateHeader) { R.string.datatype_rate }
 
         internal fun format(passCount: Int, rideTimeMs: Long): String {
             if (rideTimeMs < MIN_RIDE_MS) return "--"
@@ -234,7 +233,7 @@ class ClosestDistanceDataType(
 
     companion object {
         const val TYPE_ID = "closest-distance"
-        private val header = Header(R.string.datatype_distance, R.drawable.ic_vehicle_distance) { it.distanceHeader }
+        private val header = Header(R.drawable.ic_vehicle_distance, Settings::distanceIcon, Settings::distanceHeader) { R.string.datatype_distance }
 
         /** The field for [input]. Shared with the settings preview, which shows exactly these pixels. */
         fun render(context: Context, input: RenderInput, config: ViewConfig, density: Float): FieldFrame {
@@ -308,7 +307,7 @@ class ComboDataType(
                 passed = passed
             )
             val s = input.settings
-            val image = FieldBitmaps.combo(context, plan, config, density, FieldColors.palette(context, s.theme), header = s.comboHeader, showIcon = s.showDataIcons)
+            val image = FieldBitmaps.combo(context, plan, config, density, FieldColors.palette(context, s.theme), header = s.comboHeader, showIcon = s.radarIcon)
             // Developer aid: tint the whole view so where the host really puts it shows.
             return FieldViews.tile(context, image, tint = if (s.debugFieldBounds) FieldColors.DEBUG_TINT else null)
         }

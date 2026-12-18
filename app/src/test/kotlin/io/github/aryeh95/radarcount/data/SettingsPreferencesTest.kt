@@ -1,5 +1,6 @@
 package io.github.aryeh95.radarcount.data
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
@@ -9,13 +10,38 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("Settings preferences")
 class SettingsPreferencesTest {
+    @Test fun legacyIconsSeedAllFieldsAndSaveIndependently() {
+        val legacy = booleanPreferencesKey("show_data_icons")
+        val off = Settings(radarIcon = false, countIcon = false, speedIcon = false, distanceIcon = false, rateIcon = false)
+        val p = mutablePreferencesOf(legacy to false)
+        assertThat(SettingsPreferences.read(p)).isEqualTo(off)
+        for (choice in listOf(off.copy(radarIcon = true), off.copy(countIcon = true), off.copy(speedIcon = true),
+            off.copy(distanceIcon = true), off.copy(rateIcon = true))) {
+            SettingsPreferences.write(p, choice)
+            assertThat(p[legacy]).isNull()
+            assertThat(SettingsPreferences.read(p)).isEqualTo(choice)
+        }
+        SettingsPreferences.clearChoices(p)
+        assertThat(SettingsPreferences.read(p)).isEqualTo(Settings())
+        p[legacy] = true
+        assertThat(SettingsPreferences.read(p)).isEqualTo(Settings())
+    }
+
+    @Test fun explicitIconOverridesOnlyItsLegacyDefault() {
+        val p = mutablePreferencesOf(booleanPreferencesKey("show_data_icons") to false,
+            booleanPreferencesKey("speed_icon") to true)
+        val s = SettingsPreferences.read(p)
+        assertThat(s.speedIcon).isTrue()
+        assertThat(s.radarIcon || s.countIcon || s.distanceIcon || s.rateIcon).isFalse()
+    }
+
     @Test fun fieldVisibilityDefaultsOnAndRoundTripsIndependently() {
         val p = mutablePreferencesOf()
         val defaults = SettingsPreferences.read(p)
-        assertThat(defaults.showDataIcons && defaults.showRadarUnits && defaults.showSpeedUnits && defaults.showDistanceUnits).isTrue()
+        assertThat(defaults.showRadarUnits && defaults.showSpeedUnits && defaults.showDistanceUnits).isTrue()
         assertThat(defaults.showSpeedType || defaults.showRadarSpeedType).isFalse()
         for (s in listOf(defaults.copy(showSpeedType = true), defaults.copy(showRadarSpeedType = true),
-            defaults.copy(showDataIcons = false), defaults.copy(showSpeedUnits = false),
+            defaults.copy(showSpeedUnits = false),
             defaults.copy(showDistanceUnits = false), defaults.copy(showRadarUnits = false), defaults)) {
             SettingsPreferences.write(p, s)
             assertThat(SettingsPreferences.read(p)).isEqualTo(s)

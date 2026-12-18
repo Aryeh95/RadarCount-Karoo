@@ -139,10 +139,6 @@ fun GeneralSettingsTab(repository: SettingsRepository) {
             current = settings.theme,
             labels = listOf(stringResource(R.string.settings_theme_auto), stringResource(R.string.settings_theme_light), stringResource(R.string.settings_theme_dark))
         ) { save(settings.copy(theme = it)) }
-        ToggleRow(stringResource(R.string.settings_data_icons), settings.showDataIcons) {
-            save(settings.copy(showDataIcons = it))
-        }
-        Hint(stringResource(R.string.settings_data_icons_hint))
         EnumDropdown(
             title = stringResource(R.string.settings_sensitivity),
             current = settings.sensitivity,
@@ -221,6 +217,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             if (!settings.smartLayout) Hint(stringResource(R.string.settings_radar_field_hint))
             if (settings.smartLayout) {
                 RadarPreview(config(ComboDataType.TYPE_ID), clear, approaching, passed)
+                IconToggle(settings.radarIcon) { save(settings.copy(radarIcon = it)) }
                 ToggleRow(stringResource(R.string.settings_show_units), settings.showRadarUnits) {
                     save(settings.copy(showRadarUnits = it))
                 }
@@ -263,6 +260,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
                 ToggleRow(stringResource(R.string.settings_combo_header), settings.comboHeader) {
                     save(settings.copy(comboHeader = it))
                 }
+                if (settings.comboHeader) IconToggle(settings.radarIcon) { save(settings.copy(radarIcon = it)) }
                 ToggleRow(stringResource(R.string.settings_combo_captions), settings.comboCaptions) {
                     save(settings.copy(comboCaptions = it))
                 }
@@ -277,6 +275,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
         FieldCard(R.string.datatype_count, R.string.datatype_count_desc, R.drawable.ic_car, open == VehicleCountDataType.TYPE_ID, { toggle(VehicleCountDataType.TYPE_ID) }) {
             FieldPreviews(VehicleCountDataType.TYPE_ID, config(VehicleCountDataType.TYPE_ID), settings, listOf(null to approaching))
             HeaderToggle(settings.countHeader) { save(settings.copy(countHeader = it)) }
+            if (settings.countHeader) IconToggle(settings.countIcon) { save(settings.copy(countIcon = it)) }
         }
 
         FieldCard(R.string.datatype_speed, R.string.datatype_speed_desc, R.drawable.ic_speed, open == ApproachSpeedDataType.TYPE_ID, { toggle(ApproachSpeedDataType.TYPE_ID) }) {
@@ -289,6 +288,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
             Hint(stringResource(R.string.settings_speed_hint))
             HeaderToggle(settings.speedHeader) { save(settings.copy(speedHeader = it)) }
             if (settings.speedHeader) {
+                IconToggle(settings.speedIcon) { save(settings.copy(speedIcon = it)) }
                 ToggleRow(stringResource(R.string.settings_show_speed_type), settings.showSpeedType) {
                     save(settings.copy(showSpeedType = it))
                 }
@@ -302,6 +302,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
         FieldCard(R.string.datatype_distance, R.string.datatype_distance_desc, R.drawable.ic_vehicle_distance, open == ClosestDistanceDataType.TYPE_ID, { toggle(ClosestDistanceDataType.TYPE_ID) }) {
             FieldPreviews(ClosestDistanceDataType.TYPE_ID, config(ClosestDistanceDataType.TYPE_ID), settings, listOf(null to approaching))
             HeaderToggle(settings.distanceHeader) { save(settings.copy(distanceHeader = it)) }
+            if (settings.distanceHeader) IconToggle(settings.distanceIcon) { save(settings.copy(distanceIcon = it)) }
             ToggleRow(stringResource(R.string.settings_show_units), settings.showDistanceUnits) {
                 save(settings.copy(showDistanceUnits = it))
             }
@@ -314,6 +315,7 @@ fun FieldsTab(repository: SettingsRepository, extension: RadarCountExtension?) {
         FieldCard(R.string.datatype_rate, R.string.datatype_rate_desc, R.drawable.ic_car, open == VehiclesPerHourDataType.TYPE_ID, { toggle(VehiclesPerHourDataType.TYPE_ID) }) {
             FieldPreviews(VehiclesPerHourDataType.TYPE_ID, config(VehiclesPerHourDataType.TYPE_ID), settings, listOf(null to approaching))
             HeaderToggle(settings.rateHeader) { save(settings.copy(rateHeader = it)) }
+            if (settings.rateHeader) IconToggle(settings.rateIcon) { save(settings.copy(rateIcon = it)) }
         }
     }
 }
@@ -390,6 +392,11 @@ private fun RadarPreview(
  */
 private const val PREVIEW_NOW_MS = 0L
 private val PREVIEW_PASS = FieldDataType.previewPass(seq = 1, atMs = PREVIEW_NOW_MS)
+
+@Composable
+private fun IconToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
+    ToggleRow(stringResource(R.string.settings_field_icon), checked, onChange)
+}
 
 /** The single fields' header on or off. */
 @Composable

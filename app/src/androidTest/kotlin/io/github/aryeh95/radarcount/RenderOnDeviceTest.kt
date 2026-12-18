@@ -124,14 +124,15 @@ class RenderOnDeviceTest {
             Case("radar-digits", listOf(threat.copy(settings = threat.settings.copy(showRadarUnits = false)))),
             Case("radar-closing", listOf(threat.copy(settings = relative.copy(showRadarUnits = false)))),
             Case("pass-held-radar-digits", listOf(held.copy(settings = hold.copy(showRadarUnits = false)))),
-            Case("icons-off", listOf(threat.copy(settings = relative.copy(showDataIcons = false)))),
-            Case("icons-off-clear", listOf(clear.copy(settings = clear.settings.copy(showDataIcons = false)))),
-            Case("icons-off-classic", listOf(threat.copy(settings = all.copy(showDataIcons = false)))),
+            Case("icons-off", listOf(threat.copy(settings = relative.copy(countIcon = false, speedIcon = false, distanceIcon = false, rateIcon = false, radarIcon = false)))),
+            Case("mixed-icons", listOf(threat.copy(settings = threat.settings.copy(countIcon = false, distanceIcon = false)))),
+            Case("icons-off-clear", listOf(clear.copy(settings = clear.settings.copy(radarIcon = false)))),
+            Case("icons-off-classic", listOf(threat.copy(settings = all.copy(radarIcon = false)))),
             Case("units-off", listOf(threat.copy(settings = relative.copy(showSpeedUnits = false, showDistanceUnits = false)))),
             Case("units-off-imperial", listOf(threat.copy(useImperial = true, settings = threat.settings.copy(
-                showSpeedUnits = false, showDistanceUnits = false, showDataIcons = false)))),
+                showSpeedUnits = false, showDistanceUnits = false, radarIcon = false)))),
             Case("pass-held-minimal", listOf(held.copy(useImperial = true, settings = hold.copy(
-                showSpeedUnits = false, showDataIcons = false)))),
+                showSpeedUnits = false, radarIcon = false)))),
             Case("held", listOf(threat, clear)),
             Case("no-radar", listOf(threat.copy(state = RadarStatus.Off, closingSpeedMps = null))),
             Case("imperial", listOf(threat.copy(useImperial = true))),
@@ -221,7 +222,14 @@ class RenderOnDeviceTest {
                 val frame = inputs.map { type.renderForTest(context, it, size.config) }.last()
                 val sample = inputs.last()
                 frame.header?.let {
-                    check(it.image.glyphs.size == if (sample.settings.showDataIcons) 2 else 1)
+                    val visible = when (type) {
+                        is VehicleCountDataType -> sample.settings.countIcon
+                        is ApproachSpeedDataType -> sample.settings.speedIcon
+                        is ClosestDistanceDataType -> sample.settings.distanceIcon
+                        is VehiclesPerHourDataType -> sample.settings.rateIcon
+                        else -> error("Unexpected header for ${type.typeId}")
+                    }
+                    check(it.image.glyphs.size == if (visible) 2 else 1)
                 }
                 if (case.name == "radar-digits-imperial" && type is ComboDataType) {
                     val width = size.config.viewSize.first

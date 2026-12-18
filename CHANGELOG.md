@@ -7,7 +7,7 @@ matching section below as its description.
 
 ### Added
 - Smart Radar and **Animate transitions** default to on for new installs and riders without saved layout preferences. Upgrades with saved classic settings keep the classic layout. Under **Fields → Radar**, turn off **Smart radar layout** to use your saved classic layout controls. They have no effect while Smart Radar is on. You can turn off animation separately.
-- **Setup → Data icons** controls field icons. Smart Radar, Vehicle Speed and Vehicle Distance each have a separate **Show units** switch.
+- Each field with an icon has its own **Icon** switch. Riders who disabled Data icons in an earlier beta keep icons off across all fields. Smart Radar, Vehicle Speed and Vehicle Distance each have a separate **Show units** switch.
 - The Report tab shows the ride date, recording time excluding pauses, busiest ten minutes, and average, 85th-percentile and fastest measured vehicle speeds. Traffic Summary adds a ride field with recent passes, time and distance since the last pass, and traffic density.
 
 ### Changed

@@ -19,7 +19,13 @@ internal object SettingsPreferences {
     private val KEY_SPEED_MODE = stringPreferencesKey("speed_mode")
     private val KEY_COMBO_SPEED_MODE = stringPreferencesKey("combo_speed_mode")
     private val KEY_SPEED_PASS_HOLD = stringPreferencesKey("speed_pass_hold")
-    private val KEY_DATA_ICONS = booleanPreferencesKey("show_data_icons")
+    // Older betas stored one icon preference. Each field inherits it until explicitly saved.
+    private val KEY_LEGACY_ICONS = booleanPreferencesKey("show_data_icons")
+    private val KEY_RADAR_ICON = booleanPreferencesKey("radar_icon")
+    private val KEY_COUNT_ICON = booleanPreferencesKey("count_icon")
+    private val KEY_SPEED_ICON = booleanPreferencesKey("speed_icon")
+    private val KEY_DISTANCE_ICON = booleanPreferencesKey("distance_icon")
+    private val KEY_RATE_ICON = booleanPreferencesKey("rate_icon")
     private val KEY_RADAR_SPEED_TYPE = booleanPreferencesKey("show_radar_speed_type")
     private val KEY_RADAR_UNITS = booleanPreferencesKey("show_radar_units")
     private val KEY_SPEED_TYPE = booleanPreferencesKey("show_speed_type")
@@ -63,7 +69,11 @@ internal object SettingsPreferences {
         speedMode = p.speedMode(KEY_SPEED_MODE),
         comboSpeedMode = p.speedMode(KEY_COMBO_SPEED_MODE),
         speedPassHold = p[KEY_SPEED_PASS_HOLD].enumOr(PassHoldSetting.OFF),
-        showDataIcons = p[KEY_DATA_ICONS] ?: true,
+        radarIcon = p[KEY_RADAR_ICON] ?: p[KEY_LEGACY_ICONS] ?: true,
+        countIcon = p[KEY_COUNT_ICON] ?: p[KEY_LEGACY_ICONS] ?: true,
+        speedIcon = p[KEY_SPEED_ICON] ?: p[KEY_LEGACY_ICONS] ?: true,
+        distanceIcon = p[KEY_DISTANCE_ICON] ?: p[KEY_LEGACY_ICONS] ?: true,
+        rateIcon = p[KEY_RATE_ICON] ?: p[KEY_LEGACY_ICONS] ?: true,
         // Preserve the relative-speed cue on upgrade only until a switch value is saved.
         showRadarSpeedType = p[KEY_RADAR_SPEED_TYPE] ?: (p.speedMode(KEY_COMBO_SPEED_MODE) == SpeedSetting.RELATIVE),
         showRadarUnits = p[KEY_RADAR_UNITS] ?: true,
@@ -115,7 +125,12 @@ internal object SettingsPreferences {
         p[KEY_COMBO_SPEED_MODE] = settings.comboSpeedMode.name
         p.remove(KEY_LEGACY_SPEED)
         p[KEY_SPEED_PASS_HOLD] = settings.speedPassHold.name
-        p[KEY_DATA_ICONS] = settings.showDataIcons
+        p[KEY_RADAR_ICON] = settings.radarIcon
+        p[KEY_COUNT_ICON] = settings.countIcon
+        p[KEY_SPEED_ICON] = settings.speedIcon
+        p[KEY_DISTANCE_ICON] = settings.distanceIcon
+        p[KEY_RATE_ICON] = settings.rateIcon
+        p.remove(KEY_LEGACY_ICONS)
         p[KEY_RADAR_SPEED_TYPE] = settings.showRadarSpeedType
         p[KEY_RADAR_UNITS] = settings.showRadarUnits
         p[KEY_SPEED_TYPE] = settings.showSpeedType

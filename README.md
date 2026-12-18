@@ -127,7 +127,6 @@ Ride statistics always start from zero even if you keep a running count.
 | Setup tab | Options |
 |-----------|---------|
 | Units | Karoo profile (default), metric or imperial |
-| Data icons | Show icons in field headers and beside the smart Radar count. On by default, independent of Karoo’s own Data Icons setting. |
 | Field colours | Match the device (default), light or dark |
 | Count sensitivity | Strict, Normal (default) or Relaxed: a car counts once it comes within 6, 9 or 12 m of you before it leaves the radar. Normal matches mybiketraffic.com. |
 | Reset count when a ride starts | On by default. Off keeps a running total across rides. |
@@ -141,6 +140,8 @@ the size it last had on your ride page, together with its settings:
 | Vehicle Speed | Choose absolute or relative speed, show the header or units, and set how long to show a passed vehicle’s speed. |
 | Vehicle Distance | Show the header or units independently. |
 | Vehicles, Vehicles per Hour | The header. |
+
+Each field with an icon has its own **Icon** switch in **Fields**. Radar shares one switch between Smart and Classic layouts. If an icon only appears in the header, switching off the header hides the control and remembers your choice. Upgrading from a beta with Data icons off starts all five switches off.
 
 **Show units** defaults to on and can be set independently in Smart Radar, Vehicle Speed and Vehicle Distance. Turning it off hides speed and distance units without changing the conversion selected in Setup. Smart Radar keeps the PASSED label and the hourly rate. The classic layout and ride report are unaffected.
 

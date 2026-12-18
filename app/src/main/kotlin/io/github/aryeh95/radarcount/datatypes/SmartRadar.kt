@@ -66,7 +66,7 @@ internal data class SmartRadar(
             return SmartRadar(stage, input.passCount, speed?.toString() ?: "--", distance?.toString() ?: "--",
                 speedLabel, if (s.showRadarUnits) Units.distanceUnitCaption(imperial) else "",
                 if (s.showBehind) traffic?.vehicles ?: 0 else 0,
-                if (s.showBehind && s.trafficColors) traffic?.level ?: 0 else 0, s.showDataIcons, rate)
+                if (s.showBehind && s.trafficColors) traffic?.level ?: 0 else 0, s.radarIcon, rate)
         }
     }
 }
