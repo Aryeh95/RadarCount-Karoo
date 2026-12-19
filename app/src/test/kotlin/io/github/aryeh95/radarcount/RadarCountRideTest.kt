@@ -190,21 +190,21 @@ class RadarCountRideTest {
     }
 
     @Test
-    fun `history keeps the old report and rotates only the five latest qualifying rides`() {
+    fun `history keeps the old report and rotates only the twenty latest qualifying rides`() {
         val prefs = karoo.app.getSharedPreferences("ride_summary", android.content.Context.MODE_PRIVATE)
         prefs.edit().putString("last", """{"count":43,"elapsedMs":1279000,"rideDate":"2026-12-18"}""").apply()
         val previous = RideHistory.load(karoo.app).single()
         assertEquals(43, previous.count)
         assertNull(previous.startTime)
-        val rides = (1..6).map { previous.copy(count = it, startTime = "16:0$it") }
+        val rides = (1..21).map { previous.copy(count = it, startTime = "16:${it.toString().padStart(2, '0')}") }
 
-        rides.take(4).forEach { RideHistory.save(karoo.app, it) }
+        rides.take(19).forEach { RideHistory.save(karoo.app, it) }
         RideHistory.save(karoo.app, RideStats(elapsedMs = 13000))
-        assertEquals(rides.take(4).reversed() + previous, RideHistory.load(karoo.app))
-        rides.drop(4).forEach { RideHistory.save(karoo.app, it) }
-        assertEquals(rides.takeLast(5).reversed(), RideHistory.load(karoo.app))
+        assertEquals(rides.take(19).reversed() + previous, RideHistory.load(karoo.app))
+        rides.drop(19).forEach { RideHistory.save(karoo.app, it) }
+        assertEquals(rides.takeLast(20).reversed(), RideHistory.load(karoo.app))
         prefs.edit().putString("previous_1", "invalid").apply()
-        assertEquals(listOf(6, 4, 3, 2), RideHistory.load(karoo.app).map { it.count })
+        assertEquals(listOf(21) + (19 downTo 2), RideHistory.load(karoo.app).map { it.count })
     }
 
     @Test

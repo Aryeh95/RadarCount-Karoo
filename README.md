@@ -113,7 +113,7 @@ estimates it from how fast the distance shrinks.
 Open RadarCount on the Karoo and choose a tab.
 
 - **Status** shows the radar connection and current count. You can reset the count here.
-- **Report** opens on the current recording or the latest saved ride. Tap the left arrow for an older ride or the right arrow for a newer one. The Karoo keeps five completed reports, most recent first, in addition to the live ride. When no ride is available, tap **Preview sample report**.
+- **Report** opens on the current recording or the latest saved ride. Tap the left arrow for an older ride or the right arrow for a newer one. Tap the title or date between the arrows to open **Recent rides** and select a report by date, distance or pass count. Back returns to the report you were viewing. The Karoo keeps 20 completed reports, most recent first, in addition to the live ride. When no ride is available, tap **Preview sample report**.
 - **Fields** lets you preview and customize individual ride fields.
 - **Setup** controls units, colors, sensitivity and the automatic count reset.
 

@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 
 /** Newest first. Slot zero keeps the single-report key used before history. */
 object RideHistory {
-    private const val LIMIT = 5
+    private const val LIMIT = 20
     private fun key(slot: Int) = if (slot == 0) "last" else "previous_$slot"
     private fun store(context: Context) = context.getSharedPreferences("ride_summary", Context.MODE_PRIVATE)
 

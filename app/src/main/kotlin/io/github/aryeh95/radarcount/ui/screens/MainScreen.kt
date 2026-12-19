@@ -1,5 +1,7 @@
 package io.github.aryeh95.radarcount.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,8 @@ import io.github.aryeh95.radarcount.data.SettingsRepository
 fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, onClose: () -> Unit) {
     val settings by repository.settings.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
+    var browsingRides by remember(tab) { mutableStateOf(false) }
+    BackHandler(enabled = browsingRides) { browsingRides = false }
     val titles = buildList {
         add(stringResource(R.string.tab_status))
         add(stringResource(R.string.tab_report))
@@ -63,12 +67,12 @@ fun MainScreen(repository: SettingsRepository, extension: RadarCountExtension?, 
             }
             when (tab) {
                 0 -> StatusTab(extension, onResetCount = { extension?.radarFeed?.resetPassCounts() })
-                1 -> ReportTab(extension)
+                1 -> ReportTab(extension, browsingRides) { browsingRides = it }
                 2 -> FieldsTab(repository, extension)
                 3 -> GeneralSettingsTab(repository)
                 4 -> DeveloperTab(repository, extension)
             }
         }
-        BackPill(onClose, Modifier.align(Alignment.BottomStart))
+        BackPill({ if (browsingRides) browsingRides = false else onClose() }, Modifier.align(Alignment.BottomStart))
     }
 }
