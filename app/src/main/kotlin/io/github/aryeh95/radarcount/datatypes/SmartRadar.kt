@@ -33,6 +33,15 @@ internal data class SmartRadar(
         else -> Motion.NONE
     }
 
+    /**
+     * True while a pass is being decided and this frame would only blank the car that just went
+     * alongside: the radar goes clear, or it keeps the threat raised with no range or speed left.
+     * The approaching frame stays on screen so the pass report starts from the last real values.
+     */
+    fun bridgesPass(old: SmartRadar?, pendingClose: Boolean): Boolean =
+        pendingClose && old?.stage == Stage.APPROACH && old.count == count &&
+            (stage == Stage.CLEAR || (stage == Stage.APPROACH && speed == "--" && distance == "--"))
+
     companion object {
         fun of(input: FieldDataType.RenderInput, now: Long): SmartRadar =
             scene(input, ComboDataType.held(input, now))

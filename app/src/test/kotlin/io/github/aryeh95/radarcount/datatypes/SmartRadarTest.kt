@@ -53,6 +53,23 @@ class SmartRadarTest {
         assertThat(hidden.threat).isEqualTo(0)
     }
 
+    @Test fun pendingPassHoldsTheApproachInsteadOfBlankReadings() {
+        // As the car goes alongside, the radar can keep the threat raised with no range.
+        val blank = SmartRadar.of(approach.copy(state = RadarStatus.Live(level = 2, vehicles = 1, nearestM = 0),
+            closingSpeedMps = null), 0)
+        assertThat(blank.stage).isEqualTo(Stage.APPROACH)
+        assertThat(blank.speed to blank.distance).isEqualTo("--" to "--")
+        assertThat(blank.bridgesPass(live, pendingClose = true)).isTrue()
+        assertThat(idle.bridgesPass(live, pendingClose = true)).isTrue()
+        // Nothing pending, a counted pass, or a car first seen without a range shows as it is.
+        assertThat(blank.bridgesPass(live, pendingClose = false)).isFalse()
+        assertThat(blank.copy(count = live.count + 1).bridgesPass(live, pendingClose = true)).isFalse()
+        assertThat(blank.bridgesPass(idle, pendingClose = true)).isFalse()
+        // Measuring speed keeps its distance, so it is a real reading.
+        assertThat(live.copy(speed = "--").bridgesPass(live, pendingClose = true)).isFalse()
+        assertThat(passed.bridgesPass(live, pendingClose = true)).isFalse()
+    }
+
     @Test fun vanishDoesNotReport() {
         assertThat(idle.motionFrom(live)).isEqualTo(Motion.CLEAR)
         assertThat(passed.motionFrom(live)).isEqualTo(Motion.PASS)

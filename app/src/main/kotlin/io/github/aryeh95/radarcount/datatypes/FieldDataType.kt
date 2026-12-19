@@ -259,10 +259,9 @@ abstract class FieldDataType(
                 val now = Clock.nowMs()
                 val scene = if (this@FieldDataType is ComboDataType && input.settings.smartLayout)
                     SmartRadar.of(input, now) else null
-                // Bridge one empty packet while the tracker resolves the pass. A live
-                // follower or a lost connection always takes precedence.
-                if (!config.preview && scene?.stage == Stage.CLEAR && previous?.stage == Stage.APPROACH &&
-                    previous?.count == scene.count && input.pendingClose) {
+                // Bridge the packets that blank the car while the tracker resolves the pass.
+                // A live follower or a lost connection always takes precedence.
+                if (!config.preview && scene?.bridgesPass(previous, input.pendingClose) == true) {
                     if (clearSince == null) clearSince = now
                     if (now - requireNotNull(clearSince) < 900) return
                 }
