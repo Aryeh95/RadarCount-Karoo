@@ -102,9 +102,9 @@ fun ReportTab(extension: RadarCountExtension?) {
 
 // Only available via the explicit sample button. Never written to ride history.
 private val sampleReports = listOf(
-    RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0, startTime = "15:07",
+    RideStats(count = 187, elapsedMs = 8072000, distanceM = 68100.0, rideDate = "2026-12-18", startTime = "15:07",
         averageMps = 18.8, maximumMps = 31.7, measured = 164, percentile85Mps = 24.6, busiestTen = 22),
-    RideStats(count = 36, elapsedMs = 2430000, distanceM = 16200.0, startTime = "08:30",
+    RideStats(count = 36, elapsedMs = 2430000, distanceM = 16200.0, rideDate = "2026-12-18", startTime = "08:30",
         averageMps = 15.5, maximumMps = 25.7, measured = 32, percentile85Mps = 20.2, busiestTen = 14)
 )
 
@@ -113,7 +113,7 @@ private fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean) {
     Column(Modifier.fillMaxSize().background(CardWhite)) {
         // The floating back button occupies the bottom 66 dp. Never scroll rows underneath it.
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 5.dp),
+            .padding(horizontal = 14.dp, vertical = 1.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             val seconds = ride.elapsedMs / 1000
             val duration = String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
@@ -123,10 +123,10 @@ private fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean) {
             val time = stringResource(R.string.report_recording, duration)
             Text(listOfNotNull(distance, time).joinToString("  ·  "), color = InkMuted,
                 style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            Text(ride.count.toString(), fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(ride.count.toString(), fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = Ink)
             Text(stringResource(R.string.report_total), style = MaterialTheme.typography.labelMedium, color = InkMuted)
             if (live) Text(stringResource(R.string.report_recent, ride.lastFive), color = KarooSlate)
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(vertical = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                 Rate(VehiclesPerHourDataType.format(ride.count, ride.elapsedMs), R.string.report_hour)
                 Rate(ride.density(imperial)?.let { String.format(Locale.US, "%.1f", it) } ?: "--",
@@ -136,7 +136,7 @@ private fun RideReport(ride: RideStats, imperial: Boolean, live: Boolean) {
                 val passes = if (it == 1) stringResource(R.string.report_one_pass) else stringResource(R.string.report_passes, it)
                 ReportRow(R.string.report_busiest, passes)
             }
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(vertical = 2.dp))
             Heading(stringResource(R.string.report_speed))
             SpeedRow(R.string.report_average, ride.averageMps, imperial)
             ride.percentile85Mps?.let { SpeedRow(R.string.report_p85, it, imperial) }
